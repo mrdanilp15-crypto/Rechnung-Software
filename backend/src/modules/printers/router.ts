@@ -438,12 +438,14 @@ printersRouter.get("/jobs/unassigned", async (req, res) => {
 printersRouter.get("/:id/jobs", async (req, res) => {
   const p = await prisma.printer.findFirst({ where: { id: req.params.id, companyId: req.auth!.companyId } });
   if (!p) throw new HttpError(404, "Drucker nicht gefunden");
-  const jobs = await prisma.printerJob.findMany({
-    where: { printerId: p.id },
-    orderBy: { startedAt: "desc" },
-    take: 30,
-    include: { orderConfirmation: { select: { id: true, confirmationNumber: true, customer: { select: { name: true } } } } },
-  });
+  const include = { orderConfirmation: { select: { id: true, confirmationNumber: true, customer: { select: { name: true } } } } };
+  const jobs = await prisma.printerJob.findMany({ where: { printerId: p.id }, orderBy: { startedAt: "desc" }, take: 30, include });
+  // Sprung aus einer Meldung zu einem älteren Druck (?job=<id>): diesen mitliefern, auch wenn er nicht mehr unter den letzten 30 ist
+  const wanted = typeof req.query.job === "string" ? req.query.job : null;
+  if (wanted && !jobs.some((j) => j.id === wanted)) {
+    const extra = await prisma.printerJob.findFirst({ where: { id: wanted, printerId: p.id }, include });
+    if (extra) jobs.push(extra);
+  }
   res.json(jobs.map(({ orderConfirmation, ...j }) => ({ ...j, order: orderConfirmation ? { id: orderConfirmation.id, number: orderConfirmation.confirmationNumber, customerName: orderConfirmation.customer.name } : null })));
 });
 

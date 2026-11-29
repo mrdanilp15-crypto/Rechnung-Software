@@ -69,6 +69,8 @@ export interface PrinterEvent {
   printerId: string;
   printerName: string;
   jobName: string | null;
+  /** Druckauftrag (PrinterJob), damit die Meldung genau diesen Druck im Verlauf markiert */
+  jobId?: string | null;
   minutes?: number;
   errorCode?: number;
   materialUsage?: { name: string; grams: number }[];
@@ -85,7 +87,7 @@ export function buildMessage(e: PrinterEvent): { title: string; body: string } {
 /** Meldung anlegen und je nach Einstellung per E-Mail verschicken. Fehler beim Mailversand werden nur protokolliert. */
 export async function notifyPrinterEvent(companyId: string, event: PrinterEvent): Promise<void> {
   const { title, body } = buildMessage(event);
-  await notify(companyId, event.type, title, body, event.printerId);
+  await notify(companyId, event.type, title, body, event.printerId, event.jobId ? `${defaultNotificationLink(event.type, event.printerId)}&job=${event.jobId}` : null);
 }
 
 /**

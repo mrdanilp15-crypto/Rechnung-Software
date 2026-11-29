@@ -203,14 +203,19 @@ export function PrinterLiveCard({ printerId, status, model, trackedMinutes, life
   // Sprung von der Startseite oder einer Meldung: Verlauf sofort laden und zum gesuchten Druck scrollen
   useEffect(() => {
     if (!openHistory) return;
-    api.get(`/printers/${printerId}/jobs`).then((r) => setJobs(r.data)).catch(() => {});
-  }, [openHistory, printerId]);
+    api.get(`/printers/${printerId}/jobs`, { params: highlightJobId ? { job: highlightJobId } : undefined }).then((r) => setJobs(r.data)).catch(() => {});
+  }, [openHistory, printerId, highlightJobId]);
   const jobsLoaded = jobs !== null;
+  // gemeinter Druck: aus dem Link, sonst (ältere Meldungen ohne Druck-Angabe) der neueste im Verlauf
+  const markedJobId = openHistory ? (highlightJobId ?? jobs?.[0]?.id ?? null) : null;
   useEffect(() => {
     if (!jobsLoaded || !openHistory) return;
-    const target = (highlightJobId && document.getElementById(`job-${highlightJobId}`)) || document.getElementById(`history-${printerId}`);
-    if (target) setTimeout(() => target.scrollIntoView({ behavior: "smooth", block: "center" }), 150);
-  }, [jobsLoaded, openHistory, highlightJobId, printerId]);
+    const t = setTimeout(() => {
+      const target = (markedJobId && document.getElementById(`job-${markedJobId}`)) || document.getElementById(`history-${printerId}`);
+      target?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 300);
+    return () => clearTimeout(t);
+  }, [jobsLoaded, openHistory, markedJobId, printerId]);
 
   async function toggleJobs() {
     if (jobs) return setJobs(null);
@@ -311,7 +316,7 @@ export function PrinterLiveCard({ printerId, status, model, trackedMinutes, life
           <ul className="bg-white dark:bg-slate-800 rounded-2xl shadow divide-y divide-slate-100 dark:divide-slate-700 text-xs">
             {jobs.map((j) => {
               const [icon, tone] = !j.endedAt ? (["printer", "bg-blue-50 text-blue-600"] as const) : j.result === "FINISHED" ? (["check", "bg-emerald-50 text-emerald-600"] as const) : j.result === "FAILED" ? (["xCircle", "bg-rose-50 text-rose-600"] as const) : (["xCircle", "bg-slate-100 text-slate-500"] as const);
-              const highlighted = highlightJobId === j.id;
+              const highlighted = markedJobId === j.id;
               const open = !j.order && !j.noOrder && !!j.endedAt;
               return (
                 <li key={j.id} id={`job-${j.id}`} className={`px-3 py-2.5 first:rounded-t-2xl last:rounded-b-2xl transition-colors ${highlighted ? "bg-amber-50 ring-2 ring-amber-300 ring-inset" : ""}`}>

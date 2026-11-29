@@ -31,3 +31,12 @@ if ("serviceWorker" in navigator && import.meta.env.PROD) {
     navigator.serviceWorker.register("/sw.js").catch(() => {});
   });
 }
+// Tipp auf eine Push-Nachricht bei schon offener App: der Service Worker schickt die Zieladresse, die App springt dorthin
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.addEventListener("message", (e) => {
+    const url = e.data && e.data.type === "open" && typeof e.data.url === "string" ? e.data.url : null;
+    if (!url || !url.startsWith("/")) return;
+    window.history.pushState({}, "", url);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  });
+}

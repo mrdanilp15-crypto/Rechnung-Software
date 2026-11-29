@@ -3,7 +3,7 @@
 // fehlendem Netz. API-Aufrufe (/api/...) werden NIE gecacht - die App braucht dafür
 // immer aktuelle Daten vom Server, ein Offline-Modus mit Datenspeicherung ist bewusst
 // nicht Teil dieser Version.
-const CACHE_NAME = "rechnung-shell-v1";
+const CACHE_NAME = "rechnung-shell-v2";
 const APP_SHELL = ["/", "/manifest.json"];
 
 self.addEventListener("install", (event) => {
@@ -60,7 +60,12 @@ self.addEventListener("notificationclick", (event) => {
   const url = (event.notification.data && event.notification.data.url) || "/";
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
-      for (const c of list) if ("focus" in c) return c.focus();
+      // App schon offen: nach vorne holen und dort zur Meldung springen (ohne Neuladen); sonst neu öffnen
+      const c = list.find((w) => "focus" in w);
+      if (c) {
+        c.postMessage({ type: "open", url });
+        return c.focus();
+      }
       return self.clients.openWindow(url);
     })
   );

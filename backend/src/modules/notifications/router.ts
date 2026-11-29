@@ -9,12 +9,28 @@ import { getVapidKeys, sendPushToCompany } from "./push";
 export const notificationsRouter = Router();
 notificationsRouter.use(requireAuth);
 
+const PRINT_TYPES = ["PRINT_FINISHED", "PRINT_FAILED", "PRINTER_ERROR"];
+/**
+ * Ältere Druckmeldungen wissen nicht, welcher Druck gemeint war: den passenden Druck über die Zeit finden
+ * (fertig/fehlgeschlagen: zuletzt beendet bis zur Meldung, Fehler: zuletzt gestartet vor der Meldung), damit er im Verlauf markiert wird.
+ */
+async function withJob(type: string, printerId: string | null, at: Date, link: string | null): Promise<string | null> {
+  if (!link || !printerId || !PRINT_TYPES.includes(type) || link.includes("job=")) return link;
+  const limit = new Date(at.getTime() + 2 * 60_000);
+  const job = await prisma.printerJob.findFirst({
+    where: type === "PRINTER_ERROR" ? { printerId, startedAt: { lte: limit } } : { printerId, endedAt: { lte: limit } },
+    orderBy: type === "PRINTER_ERROR" ? { startedAt: "desc" } : { endedAt: "desc" },
+    select: { id: true },
+  });
+  return job ? `${link}&job=${job.id}` : link;
+}
+
 notificationsRouter.get("/", async (req, res) => {
   // Meldungen für alle plus die persönlichen des angemeldeten Mitarbeiters
   const mine = { companyId: req.auth!.companyId, OR: [{ userId: null }, { userId: req.auth!.sub }] };
   const rows = await prisma.notification.findMany({ where: mine, orderBy: { createdAt: "desc" }, take: 30 });
   // ältere Meldungen ohne gespeicherten Link bekommen ihn hier nachträglich (z.B. Druck fertig -> Drucker mit Druckverlauf)
-  const items = rows.map((n) => ({ ...n, link: n.link ?? defaultNotificationLink(n.type, n.printerId) }));
+  const items = await Promise.all(rows.map(async (n) => ({ ...n, link: await withJob(n.type, n.printerId, n.createdAt, n.link ?? defaultNotificationLink(n.type, n.printerId)) })));
   const unread = await prisma.notification.count({ where: { ...mine, readAt: null } });
   res.json({ items, unread });
 });

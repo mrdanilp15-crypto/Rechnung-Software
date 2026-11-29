@@ -65,13 +65,15 @@ const core = new BambuMonitorCore({
       printerId: target.printerId,
       printerName: printer?.name ?? "Drucker",
       jobName: info.name,
+      jobId: info.jobId ?? null,
       minutes: info.minutes,
       materialUsage: Array.isArray(job?.materialUsage) ? (job!.materialUsage as { name: string; grams: number }[]) : undefined,
     });
   },
   onPrinterError: async (target, info) => {
     const printer = await prisma.printer.findUnique({ where: { id: target.printerId }, select: { name: true } });
-    await notifyPrinterEvent(target.companyId, { type: "PRINTER_ERROR", printerId: target.printerId, printerName: printer?.name ?? "Drucker", jobName: info.name, errorCode: info.code });
+    const open = await prisma.printerJob.findFirst({ where: { printerId: target.printerId, endedAt: null }, orderBy: { startedAt: "desc" }, select: { id: true } });
+    await notifyPrinterEvent(target.companyId, { type: "PRINTER_ERROR", printerId: target.printerId, printerName: printer?.name ?? "Drucker", jobName: info.name, jobId: open?.id ?? null, errorCode: info.code });
   },
 });
 
