@@ -65,6 +65,9 @@ export default function InvoiceDetail() {
   const [reminderText, setReminderText] = useState<string | null>(null);
   const location = useLocation();
   const [showDunning, setShowDunning] = useState(new URLSearchParams(location.search).get("dunning") === "1");
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get("dunning") === "1") setShowDunning(true);
+  }, [location.search]);
 
   function load() {
     api.get(`/invoices/${id}`).then((res) => {

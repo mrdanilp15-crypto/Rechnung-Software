@@ -6,6 +6,8 @@ import { useSaveStatus } from "../hooks/useSaveStatus";
 import { InfoBox } from "../components/InfoBox";
 import { useToast } from "../components/Toast";
 import { Icon } from "../components/Icon";
+import { useLocation } from "react-router-dom";
+import { HIGHLIGHT, useScrollHighlight } from "../hooks/useScrollHighlight";
 import { ReorderDialog } from "../components/ReorderDialog";
 import { SkuField } from "../components/SkuField";
 import { RowActionsMenu } from "../components/RowActionsMenu";
@@ -38,9 +40,15 @@ const formatQty = (n: number) => new Intl.NumberFormat("de-DE", { maximumFractio
 
 export default function Materials() {
   const [materials, setMaterials] = useState<Material[]>([]);
+  const highlighted = useScrollHighlight(new URLSearchParams(useLocation().search).get("material"), materials.length > 0, "material");
   const [showForm, setShowForm] = useState(false);
   // ?reorder=1 (aus "Heute zu tun") öffnet die Nachbestellliste sofort
   const [reorderOpen, setReorderOpen] = useState(() => new URLSearchParams(window.location.search).get("reorder") === "1");
+  // Sprung aus Meldung/Startseite: ?material=<id> hebt das Material hervor, ?reorder=1 öffnet die Nachbestellliste (auch wenn die Seite schon offen ist)
+  const location = useLocation();
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get("reorder") === "1") setReorderOpen(true);
+  }, [location.search]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [kindFilter, setKindFilter] = useState<"ALL" | "FILAMENT" | "PART">("ALL");
@@ -269,7 +277,7 @@ export default function Materials() {
             </div>
           );
           return (
-          <div key={m.id}>
+          <div key={m.id} id={`material-${m.id}`} className={`scroll-mt-24 first:rounded-t-3xl last:rounded-b-3xl ${highlighted === m.id ? HIGHLIGHT : ""}`}>
             {/* Eine Zeile je Material (alle Bildschirme): Symbol, Name, Bestand, Preis, Aktionen */}
             <div className="flex flex-col md:grid md:grid-cols-[1fr_130px_120px_auto] md:items-center gap-2 md:gap-4 px-4 py-3 text-sm">
               <span className="min-w-0 flex items-center gap-3"><span className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${low || m.stockQuantity < 0 ? "bg-rose-50 text-rose-600" : m.kind === "PART" ? "bg-violet-50 text-violet-600" : "bg-pink-50 text-pink-600"}`}><Icon name={m.kind === "PART" ? "cube" : "filament"} className="w-5 h-5" /></span><span className="min-w-0 flex-1"><span className="block font-medium truncate">{m.name}{m.kind === "PART" && <span className="ml-2 text-xs px-1.5 py-0.5 rounded bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300 font-normal">Zukaufteil</span>}{m.amsMeasured && <span className="ml-2 text-xs px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300 font-normal" title={(m.amsSources ?? []).join(", ") + " - der Verbrauch wird aus dem AMS gemessen und automatisch abgebucht, nicht über Rechnungs-Rezepte"}>AMS-gemessen</span>}</span>{(m.sku || m.supplierId) && <span className="block text-xs text-slate-500 truncate">{[m.sku, suppliers.find((s) => s.id === m.supplierId)?.name].filter(Boolean).join(" · ")}</span>}</span></span>

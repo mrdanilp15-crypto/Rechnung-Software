@@ -38,10 +38,12 @@ export async function markOverdueInvoices() {
   if (result.count > 0) logger.info({ count: result.count }, "Rechnungen als überfällig markiert");
 
   const byCompany = new Map<string, OverdueInfo[]>();
+  const idsByCompany = new Map<string, string[]>();
   for (const i of due) {
     const list = byCompany.get(i.companyId) ?? [];
     list.push({ number: i.invoiceNumber, customer: i.customer.name, totalCents: i.totalCents });
     byCompany.set(i.companyId, list);
+    idsByCompany.set(i.companyId, [...(idsByCompany.get(i.companyId) ?? []), i.id]);
   }
   for (const i of due) {
     void emitEvent("invoice.overdue", { companyId: i.companyId, invoice: { id: i.id, number: i.invoiceNumber, customer: i.customer.name, totalCents: i.totalCents } }).catch(() => undefined);
@@ -49,7 +51,9 @@ export async function markOverdueInvoices() {
   for (const [companyId, list] of byCompany) {
     try {
       const { title, body } = overdueMessage(list);
-      await notify(companyId, "INVOICE_OVERDUE", title, body);
+      // eine Rechnung: direkt dorthin (Mahnung vorbereitet); mehrere: Liste der offenen Rechnungen
+      const ids = idsByCompany.get(companyId) ?? [];
+      await notify(companyId, "INVOICE_OVERDUE", title, body, null, ids.length === 1 ? `/invoices/${ids[0]}?dunning=1` : "/documents?type=OPEN_INVOICE");
     } catch (err) {
       logger.warn({ err: (err as Error).message }, "Meldung zu überfälligen Rechnungen fehlgeschlagen");
     }

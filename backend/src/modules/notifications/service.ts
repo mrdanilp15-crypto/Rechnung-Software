@@ -101,10 +101,10 @@ export function defaultNotificationLink(type: string, printerId: string | null):
 }
 
 /** Meldung anlegen (sofern für diese Art eingeschaltet), als Push an alle Geräte schicken und optional per E-Mail verschicken. */
-export async function notify(companyId: string, type: NotificationType, title: string, body: string, printerId: string | null = null): Promise<void> {
+export async function notify(companyId: string, type: NotificationType, title: string, body: string, printerId: string | null = null, linkOverride: string | null = null): Promise<void> {
   const settings = await getNotifySettings(companyId);
   if (!isEnabled(type, settings)) return;
-  const link = defaultNotificationLink(type, printerId);
+  const link = linkOverride ?? defaultNotificationLink(type, printerId);
   await prisma.notification.create({ data: { companyId, type, title, body, printerId, link } });
   // Push aufs Handy an alle angemeldeten Geräte (jedes Gerät hat sich selbst dafür angemeldet); Antippen öffnet direkt die passende Seite
   sendPushToCompany(companyId, { title, body, url: link ?? "/" }).catch((err) => logger.warn({ err: (err as Error).message }, "Push-Nachricht fehlgeschlagen"));

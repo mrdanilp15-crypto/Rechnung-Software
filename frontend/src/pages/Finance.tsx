@@ -55,6 +55,10 @@ export default function Finance() {
   const [searchParams] = useSearchParams();
   const startTab = searchParams.get("tab");
   const [tab, setTab] = useState<"euer" | "expenses" | "assets" | "bank" | "tax">((startTab === "expenses" || startTab === "assets" || startTab === "bank" || startTab === "tax") ? startTab : "euer");
+  // auch wenn Finanzen schon offen sind: ein Link mit ?tab=... wechselt den Reiter
+  useEffect(() => {
+    if (startTab === "expenses" || startTab === "assets" || startTab === "bank" || startTab === "tax" || startTab === "euer") setTab(startTab);
+  }, [startTab]);
   const [year, setYear] = useState(new Date().getFullYear());
   const [summary, setSummary] = useState<EuerSummary | null>(null);
   const [expenses, setExpenses] = useState<Expense[]>([]);

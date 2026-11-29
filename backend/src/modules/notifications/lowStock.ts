@@ -59,7 +59,8 @@ export async function checkLowStock(companyId?: string): Promise<number> {
       if (claimed.count === 0) continue;
       const { title, body } = lowStockMessage(r);
       try {
-        await notify(r.companyId, "LOW_STOCK", title, body);
+        // direkt zum Material (hervorgehoben, dort "Nachbestellen")
+        await notify(r.companyId, "LOW_STOCK", title, body, null, `/catalog?tab=materials&material=${r.id}`);
         void emitEvent("stock.low", { companyId: r.companyId, material: { id: r.id, name: r.name, unit: r.unit, stock: r.stockQuantity, minStock: r.minStock } }).catch(() => undefined);
       } catch (err) {
         // Meldung nicht angelegt: Markierung zurücknehmen, damit die nächste Prüfung es erneut versucht

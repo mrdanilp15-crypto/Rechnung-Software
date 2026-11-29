@@ -9,6 +9,8 @@ import { useSaveStatus } from "../hooks/useSaveStatus";
 import { useToast } from "../components/Toast";
 import { RowActionsMenu } from "../components/RowActionsMenu";
 import { SearchPill } from "../components/SearchPill";
+import { useLocation } from "react-router-dom";
+import { HIGHLIGHT, useScrollHighlight } from "../hooks/useScrollHighlight";
 import { Icon } from "../components/Icon";
 import { SkuField } from "../components/SkuField";
 import { ProductStockDialog } from "../components/ProductStockDialog";
@@ -98,6 +100,8 @@ const emptyForm = { trackStock: false, stockMin: "", sku: "", name: "", descript
 export default function Products() {
   const { t } = useTranslation();
   const [products, setProducts] = useState<Product[]>([]);
+  // Sprung aus "Heute zu tun" (Lager knapp): ?product=<id> scrollt zum Produkt und hebt es hervor
+  const highlighted = useScrollHighlight(new URLSearchParams(useLocation().search).get("product"), products.length > 0, "product");
   const [stockFor, setStockFor] = useState<Product | null>(null);
   const [materials, setMaterials] = useState<Material[]>([]);
   const [query, setQuery] = useState("");
@@ -715,7 +719,7 @@ export default function Products() {
             </div>
           );
           return (
-            <div key={p.id}>
+            <div key={p.id} id={`product-${p.id}`} className={`scroll-mt-24 first:rounded-t-3xl last:rounded-b-3xl ${highlighted === p.id ? HIGHLIGHT : ""}`}>
               {/* Eine Zeile je Produkt (alle Bildschirme): Bild oder Symbol, Name mit Kalkulation, Preis, Aktionen */}
               <div className="flex flex-col md:grid md:grid-cols-[1fr_140px_80px_auto] md:items-center gap-2 md:gap-4 px-4 py-3 text-sm">
                 <div className="min-w-0 flex items-start gap-3">

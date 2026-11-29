@@ -23,4 +23,9 @@ describe("Direkte Links zu Drucker und Druckverlauf", () => {
     const items = buildTodo({ ...base, maintenanceDue: [{ label: "P1S · Düse", printerId: "p1" }] });
     expect(items.find((x) => x.kind === "maintenance")?.link).toBe("/catalog?tab=printers&printer=p1");
   });
+
+  it("Knappes Produkt führt direkt zum Produkt", () => {
+    const items = buildTodo({ ...base, lowProducts: [{ id: "pr1", name: "Halter", stock: 1, min: 5, unit: "Stk." }] });
+    expect(items.find((x) => x.kind === "low-product-stock")?.link).toBe("/catalog?tab=products&product=pr1");
+  });
 });

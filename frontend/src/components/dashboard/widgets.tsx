@@ -273,8 +273,8 @@ export function MaterialWidget({ materials }: { materials: MaterialRow[] }) {
         const pct = Math.max(2, Math.min(100, (Math.max(0, base(m, m.stockQuantity)) / ref) * 100));
         return (
           <li key={m.id}>
-            <div className="flex items-center gap-3">
-              <span className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${low ? TONES.red : TONES.slate}`}><Icon name="filament" className="w-5 h-5" /></span>
+            <Link to={`/catalog?tab=materials&material=${m.id}`} className="flex items-center gap-3 -mx-2 px-2 py-1 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700/40">
+              <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${low ? "bg-rose-50 text-rose-600" : "bg-pink-50 text-pink-600"}`}><Icon name="filament" className="w-5 h-5" /></span>
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="text-sm font-medium truncate">{m.name}</span>
@@ -284,7 +284,7 @@ export function MaterialWidget({ materials }: { materials: MaterialRow[] }) {
                   <div className={`h-full ${low ? "bg-red-500" : warn ? "bg-amber-500" : "bg-green-500"}`} style={{ width: `${pct}%` }} />
                 </div>
               </div>
-            </div>
+            </Link>
           </li>
         );
       })}

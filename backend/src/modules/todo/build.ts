@@ -209,7 +209,7 @@ export function buildTodo(i: TodoInput): TodoItem[] {
   }
   for (const p of i.lowProducts) {
     const n = (x: number) => new Intl.NumberFormat("de-DE", { maximumFractionDigits: 2 }).format(x);
-    items.push({ id: `lowprod-${p.id}`, kind: "low-product-stock", severity: p.stock < 0 ? "high" : "normal", title: p.stock < 0 ? `Produkt ${p.name}: mehr verkauft als im Lager (${n(p.stock)} ${p.unit})` : `Produkt ${p.name}: Lager knapp (${n(p.stock)} ${p.unit}, Mindestbestand ${n(p.min)})`, detail: "nachproduzieren - Zugang beim Produkt buchen", link: "/catalog?tab=products" });
+    items.push({ id: `lowprod-${p.id}`, kind: "low-product-stock", severity: p.stock < 0 ? "high" : "normal", title: p.stock < 0 ? `Produkt ${p.name}: mehr verkauft als im Lager (${n(p.stock)} ${p.unit})` : `Produkt ${p.name}: Lager knapp (${n(p.stock)} ${p.unit}, Mindestbestand ${n(p.min)})`, detail: "nachproduzieren - Zugang beim Produkt buchen", link: `/catalog?tab=products&product=${p.id}` });
   }
   if (i.unmatchedPayments > 0) {
     items.push({ id: "unmatched-payments", kind: "unmatched-payments", severity: "normal", title: `${i.unmatchedPayments} ${plural(i.unmatchedPayments, "Zahlungseingang", "Zahlungseingänge")} noch keiner Rechnung zugeordnet`, detail: "Vorschläge ansehen und mit einem Klick bestätigen", link: "/finance?tab=bank" });

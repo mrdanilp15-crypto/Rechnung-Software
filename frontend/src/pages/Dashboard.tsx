@@ -78,6 +78,8 @@ function IncomeExpenseChart({ months, expenses }: { months: Stats["months"]; exp
 }
 
 const KIND_LABEL = { INVOICE: "Rechnung", QUOTE: "Angebot", ORDER_CONFIRMATION: "Auftrag", DELIVERY_NOTE: "Lieferschein" } as const;
+// Antippen öffnet immer den Beleg selbst (nicht nur die Liste)
+const DETAIL: Record<DocRow["kind"], (id: string) => string> = { INVOICE: (id) => `/invoices/${id}`, QUOTE: (id) => `/quotes/${id}`, ORDER_CONFIRMATION: (id) => `/orders/${id}`, DELIVERY_NOTE: (id) => `/delivery-notes/${id}` };
 const KIND_BASE = { INVOICE: "/invoices", QUOTE: "/quotes", ORDER_CONFIRMATION: "/order-confirmations", DELIVERY_NOTE: "/delivery-notes" } as const;
 
 const greeting = (hour: number) => (hour < 11 ? "Guten Morgen" : hour < 18 ? "Guten Tag" : "Guten Abend");
@@ -275,7 +277,7 @@ export default function Dashboard() {
             <Panel title="Letzte Aktivität" help="documents" action={{ to: "/documents", label: "Alle Belege" }} className="xl:col-span-2">
               <div className="-mx-2 divide-y divide-slate-100 dark:divide-slate-700">
                 {recent.map((r) => (
-                  <Link key={`${r.kind}-${r.id}`} to={r.kind === "INVOICE" ? `/invoices/${r.id}` : `/documents?type=${r.kind}`} className="flex items-center gap-3 px-2 py-2.5 text-sm hover:bg-slate-50 dark:hover:bg-slate-700/40 rounded-xl">
+                  <Link key={`${r.kind}-${r.id}`} to={DETAIL[r.kind](r.id)} className="flex items-center gap-3 px-2 py-2.5 text-sm hover:bg-slate-50 dark:hover:bg-slate-700/40 rounded-xl">
                     <StatusIcon status={r.status} kind={r.kind} isCancellationDocument={r.isCancellationDocument} emailed={!!r.emailSentAt} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">{r.customerName}</span>
