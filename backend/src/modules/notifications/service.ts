@@ -88,13 +88,26 @@ export async function notifyPrinterEvent(companyId: string, event: PrinterEvent)
   await notify(companyId, event.type, title, body, event.printerId);
 }
 
+/**
+ * Wohin eine Meldung beim Antippen führt: Druckermeldungen direkt zum Drucker mit geöffnetem Druckverlauf, Wartung zum Drucker,
+ * Material knapp zur Nachbestellliste, überfällige Rechnungen zur Liste der offenen Rechnungen.
+ */
+export function defaultNotificationLink(type: string, printerId: string | null): string | null {
+  if (printerId && (type === "PRINT_FINISHED" || type === "PRINT_FAILED" || type === "PRINTER_ERROR")) return `/catalog?tab=printers&printer=${printerId}&history=1`;
+  if (printerId && type === "MAINTENANCE_DUE") return `/catalog?tab=printers&printer=${printerId}`;
+  if (type === "LOW_STOCK") return "/catalog?tab=materials&reorder=1";
+  if (type === "INVOICE_OVERDUE") return "/documents?type=OPEN_INVOICE";
+  return null;
+}
+
 /** Meldung anlegen (sofern für diese Art eingeschaltet), als Push an alle Geräte schicken und optional per E-Mail verschicken. */
 export async function notify(companyId: string, type: NotificationType, title: string, body: string, printerId: string | null = null): Promise<void> {
   const settings = await getNotifySettings(companyId);
   if (!isEnabled(type, settings)) return;
-  await prisma.notification.create({ data: { companyId, type, title, body, printerId } });
-  // Push aufs Handy an alle angemeldeten Geräte (jedes Gerät hat sich selbst dafür angemeldet)
-  sendPushToCompany(companyId, { title, body, url: "/" }).catch((err) => logger.warn({ err: (err as Error).message }, "Push-Nachricht fehlgeschlagen"));
+  const link = defaultNotificationLink(type, printerId);
+  await prisma.notification.create({ data: { companyId, type, title, body, printerId, link } });
+  // Push aufs Handy an alle angemeldeten Geräte (jedes Gerät hat sich selbst dafür angemeldet); Antippen öffnet direkt die passende Seite
+  sendPushToCompany(companyId, { title, body, url: link ?? "/" }).catch((err) => logger.warn({ err: (err as Error).message }, "Push-Nachricht fehlgeschlagen"));
   if (!settings.byMail || !settings.email) return;
   try {
     const company = await prisma.company.findUnique({ where: { id: companyId } });

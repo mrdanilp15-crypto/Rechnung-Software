@@ -55,13 +55,14 @@ export interface TodoInput {
   orders: TodoOrder[];
   oldDrafts: number;
   lowStock: string[];
-  maintenanceDue: string[];
+  /** fällige Wartungen; als Objekt mit Drucker, damit der Hinweis direkt zum Drucker führt */
+  maintenanceDue: (string | { label: string; printerId: string })[];
   /** Fertigteile mit Lagerführung, deren Bestand den Mindestbestand erreicht oder unterschritten hat */
   /** Zahlungseingänge im Bankimport ohne Rechnung (nicht ausgeblendet) */
   unmatchedPayments: number;
   lowProducts: { id: string; name: string; stock: number; min: number; unit: string }[];
   /** Beendete, erfolgreiche Drucke der letzten Tage ohne Auftrag */
-  unassignedJobs: { id: string; name: string | null; printerName: string }[];
+  unassignedJobs: { id: string; name: string | null; printerName: string; printerId?: string }[];
 }
 
 const DAY = 86_400_000;
@@ -174,6 +175,8 @@ export function buildTodo(i: TodoInput): TodoItem[] {
   const inProduction = openOrders.filter((o) => o.productionStatus === "IN_PRODUCTION");
   let leftover = 0;
   const leftoverIds: string[] = [];
+  // Direkt zum Druck im Druckverlauf seines Druckers (Verlauf geöffnet, Druck hervorgehoben)
+  const jobLink = (j: { id: string; printerId?: string }) => (j.printerId ? `/catalog?tab=printers&printer=${j.printerId}&history=1&job=${j.id}` : "/catalog?tab=printers");
   const noOrderAction = (ids: string[], label: string): TodoAction => ({ label, method: "POST", url: "/printers/jobs/mark-no-order", body: { jobIds: ids } });
   for (const j of i.unassignedJobs) {
     const byName = openOrders.filter((o) => jobMatchesOrder(j.name, o.itemNames));
@@ -189,13 +192,16 @@ export function buildTodo(i: TodoInput): TodoItem[] {
       severity: "normal",
       title: `Druck "${j.name ?? "Druckauftrag"}" (${j.printerName}) dem Auftrag ${pick.order.number} zuordnen?`,
       detail: `${pick.order.customer} - ${pick.why}; Zeit und Material gehen dann in dessen Kosten ein`,
-      link: "/catalog?tab=printers",
+      link: jobLink(j),
       action: { label: "Zuordnen", method: "PATCH", url: `/printers/jobs/${j.id}`, body: { orderConfirmationId: pick.order.id } },
       secondaryAction: { label: "Kein Auftrag", method: "PATCH", url: `/printers/jobs/${j.id}`, body: { noOrder: true } },
     });
   }
 
-  for (const m of i.maintenanceDue) items.push({ id: `maint-${m}`, kind: "maintenance", severity: "normal", title: `Wartung fällig: ${m}`, link: "/catalog?tab=printers" });
+  for (const m of i.maintenanceDue) {
+    const label = typeof m === "string" ? m : m.label;
+    items.push({ id: `maint-${label}`, kind: "maintenance", severity: "normal", title: `Wartung fällig: ${label}`, link: typeof m === "string" ? "/catalog?tab=printers" : `/catalog?tab=printers&printer=${m.printerId}` });
+  }
 
   if (i.lowStock.length > 0) {
     const shown = i.lowStock.slice(0, 3).join(", ") + (i.lowStock.length > 3 ? ` und ${i.lowStock.length - 3} weitere` : "");
@@ -215,7 +221,8 @@ export function buildTodo(i: TodoInput): TodoItem[] {
       severity: "info",
       title: `${leftover} ${plural(leftover, "Druck", "Drucke")} der letzten Tage ohne Auftrag`,
       detail: 'Zeit und Material gehen so in keinen Auftrag ein - im Druckverlauf des Druckers zuordnen. Für Lager oder Test: als "für keinen Auftrag" ablegen, dann verschwindet der Hinweis.',
-      link: "/catalog?tab=printers",
+      // führt direkt zum Druckverlauf des Druckers mit dem ersten offenen Druck
+      link: (() => { const first = i.unassignedJobs.find((j) => j.id === leftoverIds[0]); return first ? jobLink(first) : "/catalog?tab=printers"; })(),
       action: noOrderAction(leftoverIds, leftover === 1 ? "Kein Auftrag" : "Alle: kein Auftrag"),
     });
   }

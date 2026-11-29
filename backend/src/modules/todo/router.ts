@@ -27,7 +27,7 @@ todoRouter.get("/", async (req, res) => {
     ),
     prisma.material.findMany({ where: { companyId, isArchived: false, minStock: { gt: 0 } }, select: { name: true, stockQuantity: true, minStock: true } }),
     prisma.maintenanceTask.findMany({ where: { companyId, printer: { isArchived: false } }, include: { printer: { select: { name: true } } } }),
-    prisma.printerJob.findMany({ where: { companyId, orderConfirmationId: null, noOrder: false, result: "FINISHED", endedAt: { gte: new Date(now.getTime() - 3 * DAY) } }, orderBy: { endedAt: "desc" }, take: 20, select: { id: true, name: true, printer: { select: { name: true } } } }),
+    prisma.printerJob.findMany({ where: { companyId, orderConfirmationId: null, noOrder: false, result: "FINISHED", endedAt: { gte: new Date(now.getTime() - 3 * DAY) } }, orderBy: { endedAt: "desc" }, take: 20, select: { id: true, name: true, printerId: true, printer: { select: { name: true } } } }),
     prisma.product.findMany({ where: { companyId, isArchived: false, trackStock: true, stockMin: { not: null } }, select: { id: true, name: true, unit: true, stockQuantity: true, stockMin: true } }),
     prisma.bankTransaction.count({ where: { companyId, amountCents: { gt: 0 }, matchedInvoiceId: null, ignored: false } }),
   ]);
@@ -66,7 +66,7 @@ todoRouter.get("/", async (req, res) => {
   }
 
   const hours = tasks.length > 0 ? await printerHours(companyId) : new Map<string, number>();
-  const maintenanceDue = tasks.filter((t) => taskStatus(t, hours.get(t.printerId) ?? 0, now).due).map((t) => `${t.printer.name} · ${t.name}`);
+  const maintenanceDue = tasks.filter((t) => taskStatus(t, hours.get(t.printerId) ?? 0, now).due).map((t) => ({ label: `${t.printer.name} · ${t.name}`, printerId: t.printerId }));
 
   const items = buildTodo({
     now,
@@ -79,7 +79,7 @@ todoRouter.get("/", async (req, res) => {
     maintenanceDue,
     unmatchedPayments,
     lowProducts: trackedProducts.filter((p) => p.stockMin !== null && p.stockQuantity <= p.stockMin).map((p) => ({ id: p.id, name: p.name, stock: p.stockQuantity, min: p.stockMin as number, unit: p.unit })),
-    unassignedJobs: unassignedPrints.map((j) => ({ id: j.id, name: j.name, printerName: j.printer.name })),
+    unassignedJobs: unassignedPrints.map((j) => ({ id: j.id, name: j.name, printerName: j.printer.name, printerId: j.printerId })),
   });
   res.json({ items });
 });

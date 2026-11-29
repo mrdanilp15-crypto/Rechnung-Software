@@ -3,7 +3,7 @@ import { z } from "zod";
 import { prisma } from "../../db/prisma";
 import { requireAuth } from "../../middleware/auth";
 import { HttpError } from "../../middleware/errorHandler";
-import { getNotifySettings, saveNotifySettings } from "./service";
+import { defaultNotificationLink, getNotifySettings, saveNotifySettings } from "./service";
 import { getVapidKeys, sendPushToCompany } from "./push";
 
 export const notificationsRouter = Router();
@@ -12,7 +12,9 @@ notificationsRouter.use(requireAuth);
 notificationsRouter.get("/", async (req, res) => {
   // Meldungen für alle plus die persönlichen des angemeldeten Mitarbeiters
   const mine = { companyId: req.auth!.companyId, OR: [{ userId: null }, { userId: req.auth!.sub }] };
-  const items = await prisma.notification.findMany({ where: mine, orderBy: { createdAt: "desc" }, take: 30 });
+  const rows = await prisma.notification.findMany({ where: mine, orderBy: { createdAt: "desc" }, take: 30 });
+  // ältere Meldungen ohne gespeicherten Link bekommen ihn hier nachträglich (z.B. Druck fertig -> Drucker mit Druckverlauf)
+  const items = rows.map((n) => ({ ...n, link: n.link ?? defaultNotificationLink(n.type, n.printerId) }));
   const unread = await prisma.notification.count({ where: { ...mine, readAt: null } });
   res.json({ items, unread });
 });

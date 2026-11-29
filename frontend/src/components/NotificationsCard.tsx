@@ -4,6 +4,7 @@ import { api } from "../api/client";
 import { useAuthStore } from "../store/authStore";
 
 import { HelpTip } from "./HelpTip";
+import { Icon, type IconName } from "./Icon";
 interface Item {
   id: string;
   type: string;
@@ -27,14 +28,15 @@ interface Settings {
   onMaintenance: boolean;
 }
 
-const TONE: Record<string, string> = {
-  LOW_STOCK: "bg-amber-500",
-  MAINTENANCE_DUE: "bg-amber-500",
-  INVOICE_OVERDUE: "bg-red-500",
-  PRINT_FINISHED: "bg-green-500",
-  PRINT_FAILED: "bg-red-500",
-  PRINTER_ERROR: "bg-amber-500",
-  ORDER_ASSIGNED: "bg-brand",
+const ICON: Record<string, IconName> = { LOW_STOCK: "filament", MAINTENANCE_DUE: "wrench", INVOICE_OVERDUE: "alertCircle", PRINT_FINISHED: "checkCircle", PRINT_FAILED: "xCircle", PRINTER_ERROR: "alert", ORDER_ASSIGNED: "user" };
+const ICON_TONE: Record<string, string> = {
+  LOW_STOCK: "bg-pink-50 text-pink-600",
+  MAINTENANCE_DUE: "bg-amber-50 text-amber-700",
+  INVOICE_OVERDUE: "bg-rose-50 text-rose-600",
+  PRINT_FINISHED: "bg-emerald-50 text-emerald-600",
+  PRINT_FAILED: "bg-rose-50 text-rose-600",
+  PRINTER_ERROR: "bg-amber-50 text-amber-700",
+  ORDER_ASSIGNED: "bg-blue-50 text-blue-600",
 };
 
 function urlBase64ToUint8Array(base64: string): Uint8Array {
@@ -212,17 +214,26 @@ export function NotificationsCard() {
       {collapsed ? null : items.length === 0 ? (
         <p className="text-sm text-slate-500">Noch keine Meldungen. Sie erscheinen, wenn ein Druck fertig oder fehlgeschlagen ist oder ein Drucker einen Fehler meldet (Drucker mit Live-Verbindung).</p>
       ) : (
-        <ul className="divide-y divide-slate-100 dark:divide-slate-700 text-sm">
-          {grouped.slice(0, 3).map((n) => (
-            <li key={n.id} className="py-2 flex gap-3">
-              <span className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${TONE[n.type] ?? "bg-slate-400"}`} />
-              <div className="min-w-0">
-                <div className={n.readAt ? "text-slate-600 dark:text-slate-300" : "font-medium"}>{n.link ? <Link to={n.link} className="hover:underline">{n.title}</Link> : n.title}{n.userId && <span className="ml-2 text-xs px-1.5 py-0.5 rounded bg-brand/10 text-brand font-normal">für dich</span>}{n.count > 1 && <span className="ml-2 text-xs text-slate-500 font-normal">×{n.count}</span>}</div>
-                <div className="text-xs text-slate-500">{n.body}</div>
-                <div className="text-xs text-slate-400">{new Date(n.createdAt).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</div>
-              </div>
-            </li>
-          ))}
+        <ul className="space-y-0.5 text-sm">
+          {grouped.slice(0, 3).map((n) => {
+            // Die ganze Zeile führt zur passenden Seite (z.B. Druck fertig -> Drucker mit geöffnetem Druckverlauf)
+            const body = (
+              <>
+                <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${ICON_TONE[n.type] ?? "bg-slate-100 text-slate-500"}`}><Icon name={ICON[n.type] ?? "bell"} className="w-[18px] h-[18px]" /></span>
+                <span className="min-w-0 flex-1">
+                  <span className={`block ${n.readAt ? "text-slate-600 dark:text-slate-300" : "font-medium"}`}>{n.title}{n.userId && <span className="ml-2 text-xs px-1.5 py-0.5 rounded-full bg-brand/10 text-brand font-normal">für dich</span>}{n.count > 1 && <span className="ml-2 text-xs text-slate-500 font-normal">×{n.count}</span>}</span>
+                  <span className="block text-xs text-slate-500">{n.body}</span>
+                  <span className="block text-xs text-slate-400">{new Date(n.createdAt).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</span>
+                </span>
+                {n.link && <Icon name="chevronRight" className="w-4 h-4 text-slate-300 shrink-0 self-center" />}
+              </>
+            );
+            return (
+              <li key={n.id}>
+                {n.link ? <Link to={n.link} className="flex gap-3 py-2 -mx-2 px-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/60">{body}</Link> : <div className="flex gap-3 py-2">{body}</div>}
+              </li>
+            );
+          })}
         </ul>
       )}
       {!collapsed && grouped.length > 3 && <p className="text-xs text-slate-500 mt-2">+ {grouped.length - 3} ältere Meldungen</p>}

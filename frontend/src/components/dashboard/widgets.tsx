@@ -92,12 +92,12 @@ export function PrinterOverview({ printers }: { printers: LivePrinter[] }) {
         const tone = printerTone(status);
         const pct = status.progressPercent ?? 0;
         return (
-          <Link key={id} to="/catalog?tab=printers" className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-900/40 p-3 hover:border-brand/50 transition block min-w-0">
+          <Link key={id} to={`/catalog?tab=printers&printer=${id}`} className="rounded-2xl bg-slate-50 dark:bg-slate-900/40 p-3 hover:bg-slate-100 transition block min-w-0">
             <div className="flex items-center justify-between gap-2">
               <span className="font-medium truncate">{name}</span>
               <span className={`flex items-center gap-1.5 text-xs shrink-0 ${tone.text}`}><span className={`w-2 h-2 rounded-full ${tone.dot}`} />{tone.label}</span>
             </div>
-            <div className={`my-3 h-28 rounded-lg flex items-center justify-center overflow-hidden ${imageDocumentId ? "bg-white ring-1 ring-slate-200 dark:ring-slate-700" : "bg-slate-100 dark:bg-slate-800"}`}>
+            <div className="my-3 h-28 rounded-xl flex items-center justify-center overflow-hidden bg-white dark:bg-slate-800">
               {imageDocumentId ? <img src={`/api/archive/${imageDocumentId}/file`} alt={`Foto ${name}`} className="w-full h-full object-contain p-2" loading="lazy" /> : <Icon name="printer" className={`w-10 h-10 ${tone.kind === "error" ? "text-red-500" : tone.kind === "active" ? "text-brand" : "text-slate-400"}`} />}
             </div>
             {tone.kind === "active" && (

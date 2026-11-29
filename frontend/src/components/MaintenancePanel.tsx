@@ -84,27 +84,27 @@ export function MaintenancePanel({ printerId, tasks, isAdmin, onChange }: { prin
   }
 
   return (
-    <div className="mt-2 rounded-lg border border-slate-200 dark:border-slate-700 p-2 text-xs space-y-2">
+    <div className="mt-3 rounded-2xl bg-slate-50 dark:bg-slate-900/40 p-3 sm:p-4 text-xs space-y-2.5">
       <div className="flex items-center justify-between">
         <span className="font-medium text-sm">Wartung</span>
-        {isAdmin && <button type="button" onClick={() => { setForm({ id: "", name: "", hours: "", days: "", notes: "" }); setAdding((v) => !v); }} className="text-brand hover:underline">{adding ? "Abbrechen" : "+ Aufgabe"}</button>}
+        {isAdmin && <button type="button" onClick={() => { setForm({ id: "", name: "", hours: "", days: "", notes: "" }); setAdding((v) => !v); }} className="px-3 py-1.5 rounded-full bg-white dark:bg-slate-800 shadow hover:bg-slate-50 font-medium">{adding ? "Abbrechen" : "+ Aufgabe"}</button>}
       </div>
 
       {tasks.length === 0 && !adding && <p className="text-slate-500">Noch keine Wartungsaufgaben.{isAdmin ? " Mit \"+ Aufgabe\" legst du z.B. \"Düse prüfen\" nach 300 Betriebsstunden an." : ""}</p>}
 
       <ul className="space-y-2">
         {tasks.map((t) => (
-          <li key={t.id}>
+          <li key={t.id} className="rounded-xl bg-white dark:bg-slate-800 shadow px-3 py-2.5">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span className={`font-medium ${t.due ? "text-red-600" : ""}`}>{t.name}</span>
               <span className={t.due ? "text-red-600" : "text-slate-500"}>{t.due ? "fällig" : remainingText(t)}</span>
-              <span className="ml-auto flex gap-3">
-                <button type="button" onClick={() => done(t)} className="text-brand hover:underline">Erledigt</button>
-                {isAdmin && <button type="button" onClick={() => edit(t)} className="text-slate-500 hover:underline">Ändern</button>}
+              <span className="ml-auto flex gap-1.5">
+                <button type="button" onClick={() => done(t)} className="px-3 py-1.5 rounded-full bg-slate-900 hover:bg-slate-700 text-white font-medium">Erledigt</button>
+                {isAdmin && <button type="button" onClick={() => edit(t)} className="px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 font-medium">Ändern</button>}
                 {isAdmin && <button type="button" onClick={() => remove(t)} className="px-3 py-1.5 rounded-full bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-medium">Löschen</button>}
               </span>
             </div>
-            <div className="h-1.5 rounded bg-slate-200 dark:bg-slate-700 mt-1 overflow-hidden" title={t.due ? remainingText(t) : `${Math.round(t.progress * 100)} % des Intervalls`}>
+            <div className="h-1.5 rounded-full bg-slate-100 dark:bg-slate-700 mt-2 overflow-hidden" title={t.due ? remainingText(t) : `${Math.round(t.progress * 100)} % des Intervalls`}>
               <div className={`h-full ${t.due ? "bg-red-500" : t.progress > 0.8 ? "bg-amber-500" : "bg-green-500"}`} style={{ width: `${Math.min(100, Math.round(t.progress * 100))}%` }} />
             </div>
             {t.due && <p className="text-slate-500 mt-0.5">{remainingText(t)}</p>}
@@ -114,7 +114,7 @@ export function MaintenancePanel({ printerId, tasks, isAdmin, onChange }: { prin
       </ul>
 
       {adding && (
-        <div className="rounded bg-slate-50 dark:bg-slate-900/40 p-2 space-y-2">
+        <div className="rounded-xl bg-white dark:bg-slate-800 shadow p-3 space-y-2">
           {!form.id && presets.length > 0 && (
             <select value="" onChange={(e) => { const p = presets[Number(e.target.value)]; if (p) setForm((f) => ({ ...f, name: p.name, hours: p.intervalHours ? String(p.intervalHours) : "", days: p.intervalDays ? String(p.intervalDays) : "" })); }} className={`${input} w-full`}>
               <option value="">Richtwert übernehmen ...</option>
@@ -128,7 +128,7 @@ export function MaintenancePanel({ printerId, tasks, isAdmin, onChange }: { prin
           </div>
           <input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Notiz (optional), z.B. Ersatzteil" className={`${input} w-full`} />
           <p className="text-slate-500">Mindestens ein Intervall. Die Richtwerte sind Anhaltspunkte - bitte nach dem Handbuch deines Druckers anpassen. Die Zählung beginnt jetzt.</p>
-          <button type="button" onClick={save} disabled={!form.name.trim() || (!form.hours.trim() && !form.days.trim())} className="px-3 py-1.5 rounded bg-brand text-white disabled:opacity-50">Speichern</button>
+          <button type="button" onClick={save} disabled={!form.name.trim() || (!form.hours.trim() && !form.days.trim())} className="px-4 py-1.5 rounded-full bg-brand text-white font-medium disabled:opacity-50">Speichern</button>
         </div>
       )}
       {error && <p className="text-red-600">{error}</p>}

@@ -5,6 +5,7 @@ import { PrintSendDialog } from "./PrintSendDialog";
 import { OrderSelect } from "./OrderSelect";
 import { JobUsageDialog } from "./JobUsageDialog";
 import { bookingHint } from "../lib/printBooking";
+import { Icon } from "./Icon";
 
 export interface Tray {
   slot: number;
@@ -92,7 +93,7 @@ const CONNECTION_TEXT: Record<string, string> = { connecting: "Verbindet ...", o
 function Spool({ tray, label }: { tray: Tray; label: string }) {
   const empty = !tray.type;
   return (
-    <div className={`flex items-center gap-2 rounded-lg border px-2 py-1.5 text-xs ${tray.active ? "border-brand ring-1 ring-brand" : "border-slate-200 dark:border-slate-700"}`} title={[tray.brand ?? tray.type, tray.remainPercent !== null ? `${tray.remainPercent} % Rest${tray.rfid ? "" : " (geschätzt, Spule ohne Chip)"}` : null].filter(Boolean).join(" · ")}>
+    <div className={`flex items-center gap-2 rounded-xl bg-white dark:bg-slate-800 px-2.5 py-2 text-xs shadow ${tray.active ? "ring-2 ring-brand" : ""}`} title={[tray.brand ?? tray.type, tray.remainPercent !== null ? `${tray.remainPercent} % Rest${tray.rfid ? "" : " (geschätzt, Spule ohne Chip)"}` : null].filter(Boolean).join(" · ")}>
       <span className={`w-5 h-5 rounded-full border shrink-0 ${empty ? "border-dashed border-slate-300 dark:border-slate-600" : "border-slate-300 dark:border-slate-500"}`} style={!empty && tray.color ? { background: tray.color } : undefined} />
       <span className="min-w-0">
         <span className="block text-slate-500 leading-tight">{label}</span>
@@ -116,7 +117,7 @@ function SlotAssign({ tray, mapping, materials, canEdit, onChange }: { tray: Tra
       <select
         value={mapping?.materialId ?? ""}
         onChange={(e) => onChange(tray.amsSlot as number, e.target.value || null)}
-        className="mt-0.5 w-full text-[11px] rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-1 py-0.5"
+        className="mt-1 w-full text-[11px] rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 px-1.5 py-1"
         title={tray.rfid ? "Material, von dessen Bestand der Verbrauch dieser Spule automatisch abgebucht wird" : noChip}
         aria-label="Material für automatische Abbuchung"
       >
@@ -129,7 +130,7 @@ function SlotAssign({ tray, mapping, materials, canEdit, onChange }: { tray: Tra
 }
 
 /** Live-Anzeige eines Druckers: Zustand, Fortschritt, Temperaturen, AMS-Spulen, optional Kamerabild und Verlauf. */
-export function PrinterLiveCard({ printerId, status, model, trackedMinutes, lifetimeHours, usedHoursBefore = 0, printerName }: { printerName?: string; printerId: string; status: LiveStatus; model?: string | null; trackedMinutes: number; lifetimeHours: number; usedHoursBefore?: number }) {
+export function PrinterLiveCard({ printerId, status, model, trackedMinutes, lifetimeHours, usedHoursBefore = 0, printerName, openHistory = false, highlightJobId = null }: { printerName?: string; printerId: string; status: LiveStatus; model?: string | null; trackedMinutes: number; lifetimeHours: number; usedHoursBefore?: number; /** Druckverlauf gleich geöffnet anzeigen */ openHistory?: boolean; /** diesen Druck im Verlauf hervorheben und hinscrollen */ highlightJobId?: string | null }) {
   const [photo, setPhoto] = useState<{ url: string | null; error: string | null; loading: boolean } | null>(null);
   const [jobs, setJobs] = useState<PrinterJobRow[] | null>(null);
   const [usageJob, setUsageJob] = useState<PrinterJobRow | null>(null);
@@ -199,6 +200,18 @@ export function PrinterLiveCard({ printerId, status, model, trackedMinutes, life
       window.alert(err?.response?.data?.error ?? "Zuordnung hat nicht geklappt.");
     }
   }
+  // Sprung von der Startseite oder einer Meldung: Verlauf sofort laden und zum gesuchten Druck scrollen
+  useEffect(() => {
+    if (!openHistory) return;
+    api.get(`/printers/${printerId}/jobs`).then((r) => setJobs(r.data)).catch(() => {});
+  }, [openHistory, printerId]);
+  const jobsLoaded = jobs !== null;
+  useEffect(() => {
+    if (!jobsLoaded || !openHistory) return;
+    const target = (highlightJobId && document.getElementById(`job-${highlightJobId}`)) || document.getElementById(`history-${printerId}`);
+    if (target) setTimeout(() => target.scrollIntoView({ behavior: "smooth", block: "center" }), 150);
+  }, [jobsLoaded, openHistory, highlightJobId, printerId]);
+
   async function toggleJobs() {
     if (jobs) return setJobs(null);
     const res = await api.get(`/printers/${printerId}/jobs`);
@@ -211,14 +224,11 @@ export function PrinterLiveCard({ printerId, status, model, trackedMinutes, life
   const booking = online && active && hasAmsNow ? bookingHint({ fromApp: !!status.booking?.fromApp, planSlots: status.booking?.planSlots ?? [], trays: status.ams.units.flatMap((u) => u.trays), mappedSlots: mappings.map((m) => m.slot) }) : null;
 
   return (
-    <div className="mt-3 rounded-lg bg-slate-50 dark:bg-slate-900/40 p-3 space-y-3">
+    <div className="mt-4 rounded-2xl bg-slate-50 dark:bg-slate-900/40 p-3 sm:p-4 space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        {online ? (
-          <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${STATE_TONE[status.state]}`}>{status.stateLabel}</span>
-        ) : (
-          <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-300">{CONNECTION_TEXT[status.connection] ?? status.connection}</span>
-        )}
-        {!online && status.message && <span className="text-xs text-slate-500">{status.message}</span>}
+        {/* Der Zustand steht schon oben auf der Karte - hier nur der Grund, wenn keine Verbindung besteht */}
+        {online && <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${STATE_TONE[status.state]}`}>{status.stateLabel}</span>}
+        {!online && <span className="text-xs text-slate-500">{CONNECTION_TEXT[status.connection] ?? status.connection}{status.message ? `: ${status.message}` : ""}</span>}
         {online && status.errorCode !== null && <span className="text-xs px-2 py-0.5 rounded-full bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300" title="Fehlercode des Druckers - Bedeutung in der Bambu-Wiki unter dem Code nachschlagen">Fehler {errorText(status.errorCode)}</span>}
         {online && status.wifiSignal && <span className="text-xs text-slate-400 ml-auto">WLAN {status.wifiSignal}</span>}
       </div>
@@ -229,7 +239,7 @@ export function PrinterLiveCard({ printerId, status, model, trackedMinutes, life
             <span className="font-medium truncate">{status.jobName ?? "Druckauftrag"}</span>
             <span className="shrink-0">{status.progressPercent ?? 0} %</span>
           </div>
-          <div className="h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden mt-1" role="progressbar" aria-valuenow={status.progressPercent ?? 0} aria-valuemin={0} aria-valuemax={100}>
+          <div className="h-2.5 rounded-full bg-white dark:bg-slate-700 overflow-hidden mt-1.5 shadow-inner" role="progressbar" aria-valuenow={status.progressPercent ?? 0} aria-valuemin={0} aria-valuemax={100}>
             <div className="h-full bg-brand transition-all" style={{ width: `${status.progressPercent ?? 0}%` }} />
           </div>
           <div className="flex flex-wrap gap-x-4 text-xs text-slate-500 mt-1">
@@ -244,10 +254,10 @@ export function PrinterLiveCard({ printerId, status, model, trackedMinutes, life
       )}
 
       {online && (
-        <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
-          <span>Düse {temp(status.nozzleTemp, status.nozzleTarget)}</span>
-          <span>Bett {temp(status.bedTemp, status.bedTarget)}</span>
-          {status.chamberTemp !== null && <span>Gehäuse {temp(status.chamberTemp)}</span>}
+        <div className="flex flex-wrap gap-1.5 text-xs text-slate-600 dark:text-slate-300">
+          <span className="px-2.5 py-1 rounded-full bg-white dark:bg-slate-800 shadow">Düse {temp(status.nozzleTemp, status.nozzleTarget)}</span>
+          <span className="px-2.5 py-1 rounded-full bg-white dark:bg-slate-800 shadow">Bett {temp(status.bedTemp, status.bedTarget)}</span>
+          {status.chamberTemp !== null && <span className="px-2.5 py-1 rounded-full bg-white dark:bg-slate-800 shadow">Gehäuse {temp(status.chamberTemp)}</span>}
         </div>
       )}
 
@@ -273,15 +283,15 @@ export function PrinterLiveCard({ printerId, status, model, trackedMinutes, life
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-        {canCamera && online && <button type="button" onClick={loadPhoto} disabled={photo?.loading} className="text-brand hover:underline disabled:opacity-60">{photo?.loading ? "Lädt ..." : photo?.url ? "Bild aktualisieren" : "Kamerabild anzeigen"}</button>}
-        {photo?.url && <button type="button" onClick={() => setPhoto(null)} className="text-slate-500 hover:underline">Bild ausblenden</button>}
-        {canCamera && online && !live && <button type="button" onClick={() => { setPhoto(null); setLive({ key: Date.now(), error: null }); }} className="text-brand hover:underline">Live-Ansicht</button>}
-        {live && <button type="button" onClick={() => setLive(null)} className="text-slate-500 hover:underline">Live-Ansicht beenden</button>}
-        {live && <button type="button" onClick={() => setLive({ key: Date.now(), error: null })} className="text-brand hover:underline">Neu starten</button>}
-        {isAdmin && online && <button type="button" onClick={() => setShowPrint(true)} className="text-brand hover:underline">Druck senden</button>}
-        <button type="button" onClick={toggleJobs} className="text-brand hover:underline">{jobs ? "Verlauf ausblenden" : "Druckverlauf"}</button>
-        {(trackedMinutes > 0 || usedHoursBefore > 0) && <span className="text-slate-500 ml-auto" title="Vorher bereits gelaufene Stunden plus die aus den erkannten Druckaufträgen erfassten (inkl. Pausen, ab Einrichtung der Live-Verbindung).">Gesamt: {(usedHoursBefore + trackedMinutes / 60).toFixed(1).replace(".", ",")} h von {lifetimeHours} h Lebensdauer ({Math.min(100, ((usedHoursBefore + trackedMinutes / 60) / lifetimeHours) * 100).toFixed(1).replace(".", ",")} %){usedHoursBefore > 0 ? ` · davon ${usedHoursBefore} h schon vorher gelaufen` : ""}</span>}
+      <div className="flex flex-wrap items-center gap-1.5 text-xs">
+        <button type="button" onClick={toggleJobs} className={`px-3 py-1.5 rounded-full font-medium ${jobs ? "bg-slate-900 text-white" : "bg-white dark:bg-slate-800 shadow hover:bg-slate-50"}`}>{jobs ? "Verlauf ausblenden" : "Druckverlauf"}</button>
+        {canCamera && online && <button type="button" onClick={loadPhoto} disabled={photo?.loading} className="px-3 py-1.5 rounded-full bg-white dark:bg-slate-800 shadow hover:bg-slate-50 font-medium disabled:opacity-60">{photo?.loading ? "Lädt ..." : photo?.url ? "Bild aktualisieren" : "Kamerabild"}</button>}
+        {photo?.url && <button type="button" onClick={() => setPhoto(null)} className="px-3 py-1.5 rounded-full bg-white dark:bg-slate-800 shadow hover:bg-slate-50 font-medium disabled:opacity-60">Bild ausblenden</button>}
+        {canCamera && online && !live && <button type="button" onClick={() => { setPhoto(null); setLive({ key: Date.now(), error: null }); }} className="px-3 py-1.5 rounded-full bg-white dark:bg-slate-800 shadow hover:bg-slate-50 font-medium disabled:opacity-60">Live-Ansicht</button>}
+        {live && <button type="button" onClick={() => setLive(null)} className="px-3 py-1.5 rounded-full bg-white dark:bg-slate-800 shadow hover:bg-slate-50 font-medium disabled:opacity-60">Live-Ansicht beenden</button>}
+        {live && <button type="button" onClick={() => setLive({ key: Date.now(), error: null })} className="px-3 py-1.5 rounded-full bg-white dark:bg-slate-800 shadow hover:bg-slate-50 font-medium disabled:opacity-60">Neu starten</button>}
+        {isAdmin && online && <button type="button" onClick={() => setShowPrint(true)} className="px-3 py-1.5 rounded-full bg-brand text-white font-medium">Druck senden</button>}
+        {(trackedMinutes > 0 || usedHoursBefore > 0) && <span className="text-slate-500 w-full sm:w-auto sm:ml-auto" title="Vorher bereits gelaufene Stunden plus die aus den erkannten Druckaufträgen erfassten (inkl. Pausen, ab Einrichtung der Live-Verbindung).">Gesamt: {(usedHoursBefore + trackedMinutes / 60).toFixed(1).replace(".", ",")} h von {lifetimeHours} h Lebensdauer ({Math.min(100, ((usedHoursBefore + trackedMinutes / 60) / lifetimeHours) * 100).toFixed(1).replace(".", ",")} %){usedHoursBefore > 0 ? ` · davon ${usedHoursBefore} h schon vorher gelaufen` : ""}</span>}
       </div>
       {showPrint && <PrintSendDialog printerId={printerId} printerName={printerName ?? "Drucker"} status={status} onClose={() => setShowPrint(false)} />}
       {photo?.error && <p className="text-xs text-amber-600">{photo.error}</p>}
@@ -296,21 +306,34 @@ export function PrinterLiveCard({ printerId, status, model, trackedMinutes, life
 
       {usageJob && <JobUsageDialog jobId={usageJob.id} jobName={usageJob.name} current={usageJob.materialUsage} onClose={() => setUsageJob(null)} onSaved={async () => { setUsageJob(null); setJobs((await api.get(`/printers/${printerId}/jobs`)).data); }} />}
       {jobs && (
-        <ul className="text-xs divide-y divide-slate-200 dark:divide-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg">
-          {jobs.map((j) => (
-            <li key={j.id} className="px-2 py-1.5 flex flex-wrap justify-between gap-2">
-              <span className="truncate">{j.name ?? "Druckauftrag"}{j.materialUsage && j.materialUsage.length > 0 ? <span className="text-slate-500"> · {j.materialUsage.map((u) => `${u.name} ${Math.round(u.grams)} g`).join(", ")}</span> : null}</span>
-              <span className="text-slate-500">{new Date(j.startedAt).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} · {j.endedAt ? `${formatMinutes(j.minutes ?? 0)} · ${resultLabel[j.result ?? "UNKNOWN"] ?? j.result}` : "läuft"}</span>
-              <span className="w-full flex flex-wrap items-center gap-x-3 gap-y-1">
-                {j.endedAt && j.result === "FINISHED" && !(j.materialUsage && j.materialUsage.length > 0) && <span className="text-amber-700 dark:text-amber-400 shrink-0" title="Das AMS hat keinen Verbrauch gemeldet und es gab keinen Slicer-Plan (Spule ohne Chip, Fach keinem Material zugeordnet oder Druck nicht über die App gesendet).">kein Material erfasst</span>}
-                {isAdmin && (j.endedAt ? <button type="button" onClick={() => setUsageJob(j)} className="text-brand hover:underline shrink-0" title="Verbrauch festlegen oder korrigieren (z.B. bei Drucken aus Bambu Studio)">{j.materialUsage && j.materialUsage.length > 0 ? "Material ändern" : "Material festlegen"}</button> : <span className="text-slate-500 shrink-0" title="Während des Drucks misst das AMS mit; danach lässt sich der Verbrauch festlegen.">Material nach Druckende</span>)}
-                <span className="text-slate-500 shrink-0">Auftrag:</span>
-                <OrderSelect value={j.order?.id ?? (j.noOrder ? NO_ORDER : "")} current={j.order} onChange={(id) => assignJob(j.id, id)} className="min-w-0 flex-1 max-w-xs px-1.5 py-1 rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-xs" emptyLabel="noch keinem Auftrag zugeordnet" extraOption={{ value: NO_ORDER, label: "für keinen Auftrag (Lager/Test)" }} />
-              </span>
-            </li>
-          ))}
-          {jobs.length === 0 && <li className="px-2 py-2 text-slate-500">Noch keine Druckaufträge erfasst.</li>}
-        </ul>
+        <div id={`history-${printerId}`} className="scroll-mt-24">
+          <p className="text-xs font-medium text-slate-500 px-1 mb-1.5">Druckverlauf</p>
+          <ul className="bg-white dark:bg-slate-800 rounded-2xl shadow divide-y divide-slate-100 dark:divide-slate-700 text-xs">
+            {jobs.map((j) => {
+              const [icon, tone] = !j.endedAt ? (["printer", "bg-blue-50 text-blue-600"] as const) : j.result === "FINISHED" ? (["check", "bg-emerald-50 text-emerald-600"] as const) : j.result === "FAILED" ? (["xCircle", "bg-rose-50 text-rose-600"] as const) : (["xCircle", "bg-slate-100 text-slate-500"] as const);
+              const highlighted = highlightJobId === j.id;
+              const open = !j.order && !j.noOrder && !!j.endedAt;
+              return (
+                <li key={j.id} id={`job-${j.id}`} className={`px-3 py-2.5 first:rounded-t-2xl last:rounded-b-2xl transition-colors ${highlighted ? "bg-amber-50 ring-2 ring-amber-300 ring-inset" : ""}`}>
+                  <div className="flex items-start gap-3">
+                    <span className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${tone}`}><Icon name={icon} className="w-4 h-4" /></span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium truncate">{j.name ?? "Druckauftrag"}</p>
+                      <p className="text-slate-500">{new Date(j.startedAt).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} · {j.endedAt ? `${formatMinutes(j.minutes ?? 0)} · ${resultLabel[j.result ?? "UNKNOWN"] ?? j.result}` : "läuft gerade"}</p>
+                      {j.materialUsage && j.materialUsage.length > 0 && <p className="text-slate-500">{j.materialUsage.map((u) => `${u.name} ${Math.round(u.grams)} g`).join(", ")}</p>}
+                      {j.endedAt && j.result === "FINISHED" && !(j.materialUsage && j.materialUsage.length > 0) && <p className="text-amber-700 dark:text-amber-400" title="Das AMS hat keinen Verbrauch gemeldet und es gab keinen Slicer-Plan (Spule ohne Chip, Fach keinem Material zugeordnet oder Druck nicht über die App gesendet).">kein Material erfasst</p>}
+                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                        <OrderSelect value={j.order?.id ?? (j.noOrder ? NO_ORDER : "")} current={j.order} onChange={(id) => assignJob(j.id, id)} className={`min-w-[11rem] flex-1 max-w-xs px-2.5 py-1.5 rounded-full border text-xs ${open ? "border-amber-300 bg-amber-50 dark:bg-amber-900/20" : "border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800"}`} emptyLabel="Auftrag wählen ..." extraOption={{ value: NO_ORDER, label: "für keinen Auftrag (Lager/Test)" }} />
+                        {isAdmin && (j.endedAt ? <button type="button" onClick={() => setUsageJob(j)} className="px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 font-medium shrink-0" title="Verbrauch festlegen oder korrigieren (z.B. bei Drucken aus Bambu Studio)">{j.materialUsage && j.materialUsage.length > 0 ? "Material ändern" : "Material festlegen"}</button> : <span className="text-slate-500 shrink-0" title="Während des Drucks misst das AMS mit; danach lässt sich der Verbrauch festlegen.">Material nach Druckende</span>)}
+                      </div>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+            {jobs.length === 0 && <li className="px-3 py-4 text-center text-slate-500">Noch keine Druckaufträge erfasst.</li>}
+          </ul>
+        </div>
       )}
     </div>
   );
