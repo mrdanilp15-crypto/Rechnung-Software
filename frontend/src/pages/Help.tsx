@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { LegalBox } from "../components/HelpTip";
+import { ComplianceChecklist } from "../components/ComplianceChecklist";
 import { HELP, HELP_CATEGORIES, type HelpTopic } from "../lib/helpContent";
 
 /** Hilfe: alle Themen durchsuchbar, nach Bereichen gegliedert. /help#thema springt direkt zu einem Thema (Link aus den "?" im Programm). */
@@ -80,6 +81,7 @@ function Topic({ t, active }: { t: HelpTopic; active: boolean }) {
       <div className="text-sm text-slate-600 dark:text-slate-300 space-y-2">
         {t.body.map((p, i) => <p key={i}>{p}</p>)}
       </div>
+      {t.id === "pflichten" && <ComplianceChecklist />}
       {t.legal && t.legal.length > 0 && <LegalBox items={t.legal} />}
     </article>
   );

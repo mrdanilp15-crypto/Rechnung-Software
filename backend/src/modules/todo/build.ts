@@ -63,6 +63,10 @@ export interface TodoInput {
   lowProducts: { id: string; name: string; stock: number; min: number; unit: string }[];
   /** Beendete, erfolgreiche Drucke der letzten Tage ohne Auftrag */
   unassignedJobs: { id: string; name: string | null; printerName: string; printerId?: string }[];
+  /** offene Punkte der Pflichten-Checkliste (nur für Administratoren befüllt) */
+  compliance?: { id: string; title: string; detail: string }[];
+  /** was in der Herstellerangabe (Produktsicherheit) noch fehlt, z.B. ["Anschrift"] */
+  manufacturerMissing?: string[];
 }
 
 const DAY = 86_400_000;
@@ -228,6 +232,23 @@ export function buildTodo(i: TodoInput): TodoItem[] {
   }
   if (i.oldDrafts > 0) {
     items.push({ id: "old-drafts", kind: "old-drafts", severity: "info", title: `${i.oldDrafts} ${plural(i.oldDrafts, "Entwurf liegt", "Entwürfe liegen")} seit über 3 Tagen`, detail: "fertigstellen oder verwerfen", link: "/documents?type=DRAFT" });
+  }
+
+  if (i.manufacturerMissing && i.manufacturerMissing.length > 0) {
+    items.push({ id: "manufacturer-info", kind: "compliance", severity: "normal", title: "Herstellerangaben unvollständig", detail: `Es fehlt: ${i.manufacturerMissing.join(", ")} - Pflicht auf Produkten, Beilegzettel und Rechnungen`, link: "/settings?tab=company" });
+  }
+  // Pflichten-Checkliste: bleibt stehen, bis abgehakt ("Erledigt") oder für 14 Tage zurückgestellt ("Später")
+  for (const c of i.compliance ?? []) {
+    items.push({
+      id: `compliance-${c.id}`,
+      kind: "compliance",
+      severity: "normal",
+      title: c.title,
+      detail: c.detail,
+      link: "/help#pflichten",
+      action: { label: "Erledigt", method: "POST", url: `/compliance/${c.id}`, body: { status: "done" } },
+      secondaryAction: { label: "Später", method: "POST", url: `/compliance/${c.id}`, body: { status: "snooze" } },
+    });
   }
 
   const rank: Record<Severity, number> = { high: 0, normal: 1, info: 2 };

@@ -41,6 +41,7 @@ const KIND_ICON: Record<string, [IconName, string]> = {
   "low-product-stock": ["cube", "bg-pink-50 text-pink-600"],
   "unmatched-payments": ["money", "bg-emerald-50 text-emerald-600"],
   "old-drafts": ["pencil", "bg-slate-100 text-slate-500"],
+  compliance: ["scale", "bg-amber-50 text-amber-700"],
 };
 function iconFor(it: Item): [IconName, string] {
   const [icon, tone] = KIND_ICON[it.kind] ?? ["alert", "bg-amber-50 text-amber-700"];
@@ -100,8 +101,8 @@ export function TodoPanel() {
             {shown.map((it) => {
               const [icon, tone] = iconFor(it);
               return (
-                <li key={it.id} className="flex items-center gap-2">
-                  <Link to={it.link} className="flex-1 min-w-0 flex items-center gap-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 -mx-2 px-2 rounded-xl">
+                <li key={it.id} className="flex flex-col sm:flex-row sm:items-center gap-x-2">
+                  <Link to={it.link} className="flex-1 min-w-0 w-full flex items-center gap-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 -mx-2 px-2 rounded-xl">
                     <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${tone}`}><Icon name={icon} className="w-[18px] h-[18px]" /></span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-medium leading-snug">{it.title}</span>
@@ -110,7 +111,7 @@ export function TodoPanel() {
                     {!it.action && <Icon name="chevronRight" className="w-4 h-4 text-slate-300 shrink-0" />}
                   </Link>
                   {(it.action || it.secondaryAction) && (
-                    <div className="shrink-0 flex flex-wrap justify-end gap-1.5">
+                    <div className="shrink-0 flex flex-wrap sm:justify-end gap-1.5 pl-12 sm:pl-0 pb-2 sm:pb-0">
                       {it.secondaryAction && <button type="button" disabled={busy === it.id} onClick={() => run(it, "secondaryAction")} className="px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-xs font-medium disabled:opacity-50">{it.secondaryAction.label}</button>}
                       {it.action && <button type="button" disabled={busy === it.id} onClick={() => run(it)} className="px-3 py-1.5 rounded-full bg-slate-900 hover:bg-slate-700 text-white text-xs font-medium disabled:opacity-50">{busy === it.id ? "..." : it.action.label}</button>}
                     </div>

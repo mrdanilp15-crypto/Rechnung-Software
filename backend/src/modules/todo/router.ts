@@ -3,6 +3,8 @@ import { prisma } from "../../db/prisma";
 import { requireAuth } from "../../middleware/auth";
 import { printerHours, taskStatus } from "../maintenance/service";
 import { buildTodo, LONG_OPEN_DAYS } from "./build";
+import { getComplianceState, openComplianceTasks } from "../compliance/checklist";
+import { missingManufacturerInfo } from "../safety/warnings";
 
 /** "Heute zu tun" (Startseite): sammelt alles, was Aufmerksamkeit braucht. Nur lesend. */
 export const todoRouter = Router();
@@ -68,7 +70,13 @@ todoRouter.get("/", async (req, res) => {
   const hours = tasks.length > 0 ? await printerHours(companyId) : new Map<string, number>();
   const maintenanceDue = tasks.filter((t) => taskStatus(t, hours.get(t.printerId) ?? 0, now).due).map((t) => ({ label: `${t.printer.name} · ${t.name}`, printerId: t.printerId }));
 
+  // Pflichten (Checkliste, Herstellerangaben) betreffen den Inhaber - nur Administratoren sehen sie
+  const isAdmin = req.auth!.role === "ADMIN";
+  const [complianceState, company] = isAdmin ? await Promise.all([getComplianceState(companyId), prisma.company.findUnique({ where: { id: companyId } })]) : [null, null];
+
   const items = buildTodo({
+    compliance: complianceState ? openComplianceTasks(complianceState, now) : [],
+    manufacturerMissing: company ? missingManufacturerInfo(company) : [],
     now,
     overdueInvoices: overdue.map((i) => ({ id: i.id, number: i.invoiceNumber, customer: i.customer.name, totalCents: i.totalCents, dueDate: i.dueDate, assigneeId: i.assigneeId })),
     longOpenInvoices: { count: longOpen._count._all, totalCents: longOpen._sum.totalCents ?? 0 },
