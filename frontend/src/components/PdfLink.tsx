@@ -50,9 +50,20 @@ export function PdfLink({
         link.download = filename;
         link.click();
       }
-    } catch {
+    } catch (e: unknown) {
       newTab?.close();
-      alert("Datei konnte nicht geladen werden.");
+      // Fehlertext des Servers (kommt bei responseType "blob" als Blob mit JSON) anzeigen, sonst allgemeiner Hinweis
+      let message = "Datei konnte nicht geladen werden.";
+      const data = (e as { response?: { data?: unknown } })?.response?.data;
+      if (data instanceof Blob) {
+        try {
+          const parsed = JSON.parse(await data.text());
+          if (typeof parsed?.error === "string") message = parsed.error;
+        } catch {
+          /* kein JSON */
+        }
+      }
+      alert(message);
     } finally {
       setLoading(false);
     }

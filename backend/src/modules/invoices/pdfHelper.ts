@@ -6,6 +6,7 @@ import { vatBreakdownFromLineItems, VAT_NOTICES } from "../tax/calculator";
 import { env } from "../../config/env";
 import { resolvePdfLayout } from "../pdf/layout";
 import { prisma } from "../../db/prisma";
+import { safetyTextForItems } from "../safety/router";
 
 type InvoiceWithRelations = Invoice & {
   items: InvoiceItem[];
@@ -79,6 +80,8 @@ export async function generateAndStoreInvoicePdf(
     introText: invoice.introText,
     closingText: invoice.closingText,
     correctsDocumentNumber: invoice.correctsInvoice?.invoiceNumber ?? null,
+    // Stornobelege brauchen keine Produkthinweise
+    safetyText: invoice.isCancellationDocument ? null : await safetyTextForItems(invoice.company, invoice.items),
     embeddedXml,
   });
 

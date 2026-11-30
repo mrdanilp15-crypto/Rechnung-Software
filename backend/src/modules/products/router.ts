@@ -1,3 +1,4 @@
+import { SAFETY_WARNING_KEYS, type SafetyWarningKey } from "../safety/warnings";
 import { Router } from "express";
 import { z } from "zod";
 import { Prisma } from "@prisma/client";
@@ -71,6 +72,9 @@ const productSchema = z.object({
   // Staffelpreise: netto je Einheit ab der jeweiligen Menge (aufsteigend, Menge mindestens 2)
   piecesPerPlate: z.number().int().min(1).max(10000).optional(),
   imageDocumentId: z.string().nullish(),
+  // Produktsicherheit (GPSR): Standard-Warnhinweise und eigener Zusatz (siehe modules/safety/warnings.ts)
+  safetyWarnings: z.array(z.enum(SAFETY_WARNING_KEYS as [SafetyWarningKey, ...SafetyWarningKey[]])).max(20).optional(),
+  safetyNote: z.string().trim().max(500).nullish(),
   // Bauteile (mehrere 3MF je Produkt): ersetzen Druckzeit und Rezept durch die Summe, siehe parts.ts
   parts: z.array(partSchema).max(20).optional(),
   // Fertigteil-Lager (der Bestand selbst wird nur über /:id/stock gebucht)

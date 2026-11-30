@@ -225,6 +225,7 @@ export default function InvoiceDetail() {
             <button onClick={() => action("mark-paid")} className="bg-green-600 text-white px-4 py-2 rounded text-sm font-medium">{t("invoices.markPaid")}</button>
           )}
           <PdfLink url={`/invoices/${id}/pdf`} filename={`${numberLabel}.pdf`} className={BTN2}>PDF</PdfLink>
+          {!invoice.isCancellationDocument && <PdfLink url={`/safety/insert/invoice/${id}`} filename={`beilegzettel-${numberLabel}.pdf`} title="Zettel fürs Paket: Hersteller, Artikelnummer und Warnhinweise der Produkte (Produktsicherheit)" className={BTN2}>Beilegzettel</PdfLink>}
         </div>
 
         <details className="mt-3">

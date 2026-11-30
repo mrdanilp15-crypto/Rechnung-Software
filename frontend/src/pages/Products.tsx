@@ -8,6 +8,7 @@ import { GrossPriceField } from "../components/AmountTaxFields";
 import { useSaveStatus } from "../hooks/useSaveStatus";
 import { useToast } from "../components/Toast";
 import { RowActionsMenu } from "../components/RowActionsMenu";
+import { ProductSafetyFields, copyListingText, type SafetyState } from "../components/ProductSafety";
 import { SearchPill } from "../components/SearchPill";
 import { useLocation } from "react-router-dom";
 import { HIGHLIGHT, useScrollHighlight } from "../hooks/useScrollHighlight";
@@ -57,6 +58,8 @@ interface Product {
   priceTiers?: PriceTier[] | null;
   piecesPerPlate?: number;
   imageDocumentId?: string | null;
+  safetyWarnings?: string[];
+  safetyNote?: string | null;
   extraCosts?: { label: string; amountCents: number; quantity?: number; unitCents?: number }[] | null;
   trackStock?: boolean;
   stockQuantity?: number;
@@ -125,6 +128,7 @@ export default function Products() {
   const [smallBusiness, setSmallBusiness] = useState(false);
   const { status, run } = useSaveStatus();
   const showToast = useToast();
+  const [safety, setSafety] = useState<SafetyState>({ warnings: [], note: "" });
 
   function load() {
     api.get("/products").then((res) => setProducts(res.data));
@@ -177,6 +181,7 @@ export default function Products() {
   function startCreate() {
     setEditingId(null);
     setForm(emptyForm);
+    setSafety({ warnings: [], note: "" });
     setMaterialRows([]);
     setStockPartRows([]);
     setPartRows([]);
@@ -188,6 +193,7 @@ export default function Products() {
 
   function startEdit(p: Product) {
     setEditingId(p.id);
+    setSafety({ warnings: p.safetyWarnings ?? [], note: p.safetyNote ?? "" });
     const n = p.piecesPerPlate && p.piecesPerPlate > 1 ? p.piecesPerPlate : 1; // gespeichert wird je Stück, angezeigt je Druckplatte
     setForm({
       sku: p.sku || "",
@@ -263,6 +269,8 @@ export default function Products() {
       sku: form.sku || undefined,
       name: form.name,
       description: form.description || undefined,
+      safetyWarnings: safety.warnings,
+      safetyNote: safety.note.trim() || null,
       unit: form.unit,
       unitPriceCents: Math.round(parseFloat(form.unitPriceEur) * 100),
       vatRateBps: form.vatRateBps,
@@ -395,6 +403,7 @@ export default function Products() {
               rows={2}
             />
           </div>
+          <ProductSafetyFields value={safety} onChange={setSafety} sku={form.sku} />
           <div className={`grid grid-cols-1 gap-4 ${smallBusiness ? "sm:grid-cols-2" : "sm:grid-cols-3"}`}>
             <div>
               <label className="block text-sm mb-1">{t("products.unit")}</label>
@@ -715,7 +724,7 @@ export default function Products() {
                 {t("common.edit")}
               </button>
               {p.trackStock && <button onClick={() => setStockFor(p)} className="px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-xs font-medium" title="Zugang, Abgang oder Inventur buchen">Bestand</button>}
-              <RowActionsMenu actions={[{ label: "QR-Code", onClick: () => { window.location.href = `/q/product/${p.id}`; } }, { label: t("common.delete"), onClick: () => handleDelete(p), danger: true }]} />
+              <RowActionsMenu actions={[{ label: "Anzeigentext kopieren", onClick: async () => { const r = await copyListingText(p.id); showToast(r.message, r.ok ? "success" : "error"); } }, { label: "QR-Code", onClick: () => { window.location.href = `/q/product/${p.id}`; } }, { label: t("common.delete"), onClick: () => handleDelete(p), danger: true }]} />
             </div>
           );
           return (

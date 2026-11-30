@@ -302,6 +302,10 @@ model Product {
   // Produktbild: Dokument aus dem Belegarchiv (Bild), meist eine der Produktdateien
   imageDocumentId      String?
   extraCosts           Json?
+  // Produktsicherheit (GPSR): ausgewählte Standard-Warnhinweise (Schlüssel aus modules/safety/warnings.ts) und eigener Zusatzhinweis.
+  // Erscheinen auf Beilegzettel, Lieferschein/Rechnung und im kopierbaren Anzeigentext.
+  safetyWarnings       String[] @default([])
+  safetyNote           String?
   isArchived    Boolean  @default(false)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt

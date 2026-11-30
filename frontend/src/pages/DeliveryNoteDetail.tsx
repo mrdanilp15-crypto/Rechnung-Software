@@ -56,6 +56,7 @@ export default function DeliveryNoteDetail() {
 
       <div className="flex flex-wrap items-center gap-2 mb-4">
         <PdfLink url={`/delivery-notes/${note.id}/pdf`} filename={`${note.noteNumber}.pdf`} className="px-3 py-2 rounded-lg text-sm border border-slate-300 dark:border-slate-600">PDF ansehen</PdfLink>
+        <PdfLink url={`/safety/insert/delivery-note/${note.id}`} filename={`beilegzettel-${note.noteNumber}.pdf`} title="Zettel fürs Paket: Hersteller, Artikelnummer und Warnhinweise der Produkte (Produktsicherheit)" className="px-3 py-2 rounded-lg text-sm border border-slate-300 dark:border-slate-600">Beilegzettel</PdfLink>
         <button type="button" onClick={() => setSending(true)} className="px-3 py-2 rounded-lg text-sm border border-slate-300 dark:border-slate-600">{note.emailSentAt ? "Erneut senden" : "Per E-Mail senden"}</button>
       </div>
 

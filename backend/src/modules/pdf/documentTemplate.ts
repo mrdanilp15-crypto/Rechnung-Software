@@ -100,6 +100,8 @@ export interface DocumentPdfInput {
   // Platzhalter wie {kunde} oder {faellig} werden beim Rendern ersetzt (siehe pdf/placeholders.ts).
   introText?: string | null;
   closingText?: string | null;
+  // Produktsicherheit (GPSR): Hersteller und Warnhinweise der Produkte im Beleg, klein unter den Hinweisen (siehe modules/safety)
+  safetyText?: string | null;
 }
 
 export type PdfLayout = "CLEAR" | "BAND" | "COMPACT";
@@ -605,6 +607,18 @@ export async function renderDocumentPdf(input: DocumentPdfInput): Promise<Buffer
     doc.fillColor("#111827").fontSize(9).text(t.notes, PAGE_MARGIN, cursorY, { width: CONTENT_WIDTH });
     setFont(false);
     doc.fillColor("#374151").text(input.notes, PAGE_MARGIN, doc.y + 2, { width: CONTENT_WIDTH });
+    cursorY = doc.y + 12;
+  }
+
+  // ---------- Produktsicherheit (Hersteller, Kennzeichnung, Warnhinweise) ----------
+  if (input.safetyText) {
+    setFont(false);
+    doc.fontSize(7.5);
+    ensureSpace(Math.min(doc.heightOfString(input.safetyText, { width: CONTENT_WIDTH }) + 18, 150));
+    setFont(true);
+    doc.fillColor("#374151").fontSize(7.5).text(input.locale === "en" ? "Product safety" : "Produktsicherheit", PAGE_MARGIN, cursorY, { width: CONTENT_WIDTH });
+    setFont(false);
+    doc.fillColor("#6b7280").fontSize(7.5).text(input.safetyText, PAGE_MARGIN, doc.y + 1, { width: CONTENT_WIDTH });
     cursorY = doc.y + 12;
   }
 

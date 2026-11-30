@@ -141,6 +141,7 @@ export default function OrderDetail() {
           </label>
           <span className="inline-flex items-center gap-1"><button onClick={() => setCostOpen(true)} className="px-3 py-2 rounded-lg text-sm bg-brand text-white">Kosten</button><HelpTip topic="order-costs" /></span>
           <Link to={o.documentStatus === "DRAFT" ? `/order-confirmations/${o.id}/edit` : "/documents?type=ORDER_CONFIRMATION"} className="px-3 py-2 rounded-lg text-sm border border-slate-300 dark:border-slate-600">Beleg</Link>
+          <PdfLink url={`/safety/insert/order/${o.id}`} filename={`beilegzettel-${o.number}.pdf`} title="Zettel fürs Paket: Hersteller, Artikelnummer und Warnhinweise der Produkte (Produktsicherheit)" className="px-3 py-2 rounded-lg text-sm border border-slate-300 dark:border-slate-600">Beilegzettel</PdfLink>
         </div>
       </div>
       {msg && <p className="text-sm text-red-600 mb-3">{msg}</p>}

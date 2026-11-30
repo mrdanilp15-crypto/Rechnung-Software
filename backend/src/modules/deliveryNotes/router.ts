@@ -1,3 +1,4 @@
+import { safetyTextForItems } from "../safety/router";
 import { Router } from "express";
 import type { Prisma } from "@prisma/client";
 import { z } from "zod";
@@ -95,6 +96,7 @@ async function renderNotePdf(note: Prisma.DeliveryNoteGetPayload<{ include: { it
     isDraft: note.status === "DRAFT",
     introText: note.introText,
     closingText: note.closingText,
+    safetyText: await safetyTextForItems(note.company, note.items),
     showPrices: false,
   });
 }

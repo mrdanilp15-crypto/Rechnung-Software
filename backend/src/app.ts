@@ -41,6 +41,7 @@ import { usersRouter } from "./modules/users/router";
 import { companiesRouter } from "./modules/companies/router";
 import { customersRouter } from "./modules/customers/router";
 import { productsRouter } from "./modules/products/router";
+import { safetyRouter } from "./modules/safety/router";
 import { invoicesRouter } from "./modules/invoices/router";
 import { quotesRouter } from "./modules/quotes/router";
 import { deliveryNotesRouter } from "./modules/deliveryNotes/router";
@@ -116,6 +117,7 @@ export function createApp() {
   app.use("/api/companies", companiesRouter);
   app.use("/api/customers", customersRouter);
   app.use("/api/products", productsRouter);
+  app.use("/api/safety", safetyRouter);
   app.use("/api/invoices", invoicesRouter);
   app.use("/api/quotes", quotesRouter);
   app.use("/api/delivery-notes", deliveryNotesRouter);
