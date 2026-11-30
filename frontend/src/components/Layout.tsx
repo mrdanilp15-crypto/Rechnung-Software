@@ -9,6 +9,7 @@ import { GlobalSearch } from "./GlobalSearch";
 import { NewMenu } from "./NewMenu";
 import { RunningTimerChip } from "./RunningTimerChip";
 import { topicForPath } from "../lib/helpContent";
+import { LegalBar } from "./HelpTip";
 import { Avatar } from "./Avatar";
 import { Icon, type IconName } from "./Icon";
 import { cachedAppearance, setAppearanceFromCompany } from "../theme/appearance";
@@ -400,6 +401,8 @@ export default function Layout() {
 
         <main className={`flex-1 p-4 sm:p-6 lg:p-8 overflow-auto min-w-0 pt-[calc(5rem+env(safe-area-inset-top,0px))] sm:pt-[calc(5rem+env(safe-area-inset-top,0px))] lg:pt-4 ${inEditor ? "" : "pb-[calc(9rem+env(safe-area-inset-bottom,0px))] sm:pb-[calc(9rem+env(safe-area-inset-bottom,0px))] lg:pb-8"}`}>
           <div className="w-full max-w-6xl mx-auto">
+            {/* Rechte und Pflichten zur gerade offenen Funktion (aufklappbar, nur wo es etwas zu beachten gibt) */}
+            <LegalBar key={topicForPath(location.pathname, location.search)} topic={topicForPath(location.pathname, location.search)} />
             <Outlet />
           </div>
         </main>

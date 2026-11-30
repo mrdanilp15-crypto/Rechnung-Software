@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { LegalBox } from "../components/HelpTip";
 import { HELP, HELP_CATEGORIES, type HelpTopic } from "../lib/helpContent";
 
 /** Hilfe: alle Themen durchsuchbar, nach Bereichen gegliedert. /help#thema springt direkt zu einem Thema (Link aus den "?" im Programm). */
@@ -15,7 +16,7 @@ export default function Help() {
     const words = norm(q).split(/\s+/).filter(Boolean);
     if (words.length === 0) return HELP;
     return HELP.filter((t) => {
-      const hay = norm(`${t.title} ${t.short} ${t.body.join(" ")} ${t.keywords ?? ""} ${t.category}`);
+      const hay = norm(`${t.title} ${t.short} ${t.body.join(" ")} ${t.keywords ?? ""} ${(t.legal ?? []).join(" ")} ${t.category}`);
       return words.every((w) => hay.includes(w));
     });
   }, [q]);
@@ -79,6 +80,7 @@ function Topic({ t, active }: { t: HelpTopic; active: boolean }) {
       <div className="text-sm text-slate-600 dark:text-slate-300 space-y-2">
         {t.body.map((p, i) => <p key={i}>{p}</p>)}
       </div>
+      {t.legal && t.legal.length > 0 && <LegalBox items={t.legal} />}
     </article>
   );
 }

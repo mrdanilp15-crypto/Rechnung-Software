@@ -4,6 +4,8 @@
  * Texte in Du-Form, ohne Fachchinesisch. Beim Ändern einer Funktion bitte das passende Thema mitpflegen.
  */
 
+import { LEGAL, LEGAL_OVERVIEW, LEGAL_STAND } from "./legalContent";
+
 export type HelpCategory = "Erste Schritte" | "Belege" | "Aufträge und Produktion" | "Katalog und Lager" | "Finanzen" | "Einstellungen und Team";
 
 export interface HelpTopic {
@@ -16,12 +18,25 @@ export interface HelpTopic {
   body: string[];
   /** Begriffe, unter denen die Suche das Thema ebenfalls findet */
   keywords?: string;
+  /** "Deine Rechte und Pflichten" zu dieser Funktion (aus lib/legalContent.ts) */
+  legal?: string[];
 }
 
 export const HELP_CATEGORIES: HelpCategory[] = ["Erste Schritte", "Belege", "Aufträge und Produktion", "Katalog und Lager", "Finanzen", "Einstellungen und Team"];
 
 export const HELP: HelpTopic[] = [
   // ---------------------------------------------------------------- Erste Schritte
+  {
+    id: "pflichten",
+    category: "Erste Schritte",
+    title: "Deine Rechte und Pflichten",
+    short: "Die wichtigsten gesetzlichen Pflichten für deinen 3D-Druck-Verkauf auf einen Blick. Bei jeder Funktion stehen im \"?\" die Punkte, die dort gelten.",
+    body: [
+      "Hier stehen die Pflichten, die für dich als Kleinunternehmer mit 3D-Druck gelten - von der Anmeldung über Rechnungen und Versand bis zur Aufbewahrung. Zu jeder Funktion findest du im \"?\" den Abschnitt \"Rechte und Pflichten\" mit dem, was genau dort wichtig ist.",
+      LEGAL_STAND + ".",
+    ],
+    keywords: "recht gesetz pflicht abmahnung gewerbe impressum widerruf gewährleistung dsgvo verpackung lucid aufbewahrung",
+  },
   {
     id: "ablauf",
     category: "Erste Schritte",
@@ -557,6 +572,22 @@ export const HELP: HelpTopic[] = [
   },
 ];
 
+// Produktsicherheit (GPSR) als eigenes Thema im Katalog
+HELP.splice(HELP.findIndex((t) => t.id === "sku") + 1, 0, {
+  id: "produktsicherheit",
+  category: "Katalog und Lager",
+  title: "Produktsicherheit (GPSR): Warnhinweise und Beilegzettel",
+  short: "Beim Produkt Warnhinweise ankreuzen - sie landen auf dem Beilegzettel, auf Lieferschein und Rechnung und im kopierbaren Anzeigentext.",
+  body: [
+    "Im Produktformular wählst du unter \"Produktsicherheit\" die passenden Warnhinweise (z.B. Magnete, Kleinteile, nicht für Lebensmittel, nicht über 50 °C) und kannst einen eigenen Hinweis ergänzen. Die Artikelnummer dient als eindeutige Modellnummer.",
+    "Auf Auftrag, Lieferschein und Rechnung erzeugt \"Beilegzettel\" ein A5-PDF fürs Paket mit deinen Herstellerangaben und den Hinweisen jedes Produkts. Einen Text, der auf jedem Zettel stehen soll (z.B. Pflegehinweis, Dank), legst du unter Einstellungen → Beleg-Design fest.",
+    "Hat ein Produkt Warnhinweise, stehen Hersteller und Hinweise zusätzlich klein unten auf Lieferschein und Rechnung. Im Menü ⋮ beim Produkt kopiert \"Anzeigentext kopieren\" den fertigen Text für Etsy, eBay oder Kleinanzeigen.",
+    "Bei Aufträgen und Lieferscheinen erkennt die App das Produkt am Positionstext - er muss mit dem Produktnamen beginnen.",
+  ],
+  keywords: "gpsr warnhinweis hersteller beilegzettel kennzeichnung anzeige etsy ebay magnete kleinteile",
+});
+for (const t of HELP) t.legal = t.id === "pflichten" ? LEGAL_OVERVIEW : LEGAL[t.id];
+
 const byId = new Map(HELP.map((t) => [t.id, t]));
 export const helpTopic = (id: string): HelpTopic | undefined => byId.get(id);
 
@@ -576,7 +607,7 @@ export function topicForPath(pathname: string, search = ""): string {
   if (pathname.startsWith("/products")) return "products";
   if (pathname.startsWith("/materials")) return "materials";
   if (pathname.startsWith("/recurring")) return "recurring";
-  if (pathname.startsWith("/finance")) return "finance";
+  if (pathname.startsWith("/finance")) return tab === "expenses" || tab === "assets" || tab === "bank" || tab === "tax" || tab === "euer" ? tab : "finance";
   if (pathname.startsWith("/stats")) return "stats";
   if (pathname.startsWith("/archive")) return "archive";
   if (pathname.startsWith("/time")) return "time";

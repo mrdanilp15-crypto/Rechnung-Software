@@ -1,4 +1,5 @@
 import { api } from "../api/client";
+import { HelpTip } from "./HelpTip";
 
 /** Standard-Warnhinweise (gleiche Schlüssel wie backend/src/modules/safety/warnings.ts) mit kurzer Beschriftung fürs Formular */
 export const SAFETY_OPTIONS: { key: string; label: string; hint: string }[] = [
@@ -20,7 +21,7 @@ export function ProductSafetyFields({ value, onChange, sku }: { value: SafetySta
   const toggle = (k: string) => onChange({ ...value, warnings: value.warnings.includes(k) ? value.warnings.filter((x) => x !== k) : [...value.warnings, k] });
   return (
     <div className="rounded-2xl bg-slate-50 dark:bg-slate-900/40 p-3 sm:p-4">
-      <p className="text-sm font-medium">Produktsicherheit</p>
+      <p className="text-sm font-medium flex items-center gap-1.5">Produktsicherheit <HelpTip topic="produktsicherheit" /></p>
       <p className="text-xs text-slate-500 mt-0.5">
         Pflicht beim Verkauf an Privatkunden (GPSR): Warnhinweise erscheinen auf dem Beilegzettel, auf Lieferschein und Rechnung und im Anzeigentext.
         {!sku.trim() && <span className="text-amber-700 dark:text-amber-400"> Tipp: Vergib oben eine Artikelnummer, sie dient als eindeutige Modellnummer.</span>}

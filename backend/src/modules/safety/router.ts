@@ -51,7 +51,7 @@ safetyRouter.get("/insert/:kind/:id", async (req, res) => {
   if (!docRow) throw new HttpError(404, `${KINDS[kind].label} nicht gefunden`);
   const matched = matchItemProducts(docRow.items, products);
   if (matched.length === 0) throw new HttpError(400, "In diesem Beleg ist kein Produkt aus deinem Katalog erkannt worden. Der Beilegzettel listet nur Produkte aus dem Katalog (Positionstext beginnt mit dem Produktnamen).");
-  const pdf = await renderSafetyInsertPdf({ company, reference: `${KINDS[kind].label} ${docRow.number}`, products: matched });
+  const pdf = await renderSafetyInsertPdf({ company, reference: `${KINDS[kind].label} ${docRow.number}`, products: matched, extraText: company.safetyInsertText });
   res.setHeader("Content-Type", "application/pdf");
   res.setHeader("Content-Disposition", `inline; filename="beilegzettel-${docRow.number}.pdf"`);
   res.send(pdf);

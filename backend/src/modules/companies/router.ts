@@ -84,6 +84,7 @@ const updateCompanySchema = z.object({
   deliveryNoteIntroText: z.string().max(3000).optional(),
   deliveryNoteClosingText: z.string().max(3000).optional(),
   deliveryNoteReceipt: z.boolean().optional(),
+  safetyInsertText: z.string().trim().max(2000).nullish(),
   primaryColor: z.string().optional(),
   invoiceFooterText: z.string().nullish(),
   defaultLocale: z.enum(["de", "en"]).optional(),

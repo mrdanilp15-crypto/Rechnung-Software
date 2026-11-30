@@ -71,6 +71,7 @@ interface Company {
   deliveryNoteIntroText?: string;
   deliveryNoteClosingText?: string;
   deliveryNoteReceipt?: boolean;
+  safetyInsertText?: string | null;
   iban?: string;
   bic?: string;
   isSmallBusiness: boolean;
@@ -749,6 +750,11 @@ export default function Settings() {
               <span className="block text-xs text-slate-500">Nur sinnvoll, wenn du Ware persönlich übergibst und der Kunde den Empfang quittiert. Bei Versand per DHL oder DPD aus lassen - dort unterschreibt der Kunde nicht auf deinem Lieferschein.</span>
             </span>
           </label>
+          <div>
+            <label className="block text-sm font-medium mb-1">Text für jeden Beilegzettel <HelpTip topic="produktsicherheit" className="ml-1" /></label>
+            <textarea rows={3} maxLength={2000} value={company.safetyInsertText ?? ""} onChange={(e) => setCompany({ ...company, safetyInsertText: e.target.value })} placeholder="z.B. Pflegehinweis: Mit lauwarmem Wasser reinigen, nicht in die Spülmaschine. Vielen Dank für Ihren Einkauf!" className="w-full px-3 py-2 rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm" />
+            <p className="text-xs text-slate-500 mt-1">Steht auf jedem Beilegzettel unter den Produkten, egal welches Produkt im Paket ist. Kunden werden mit „Sie“ angesprochen.</p>
+          </div>
           <div>
             <PlaceholderHint />
             <p className="text-xs text-slate-500 mt-1">

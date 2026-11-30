@@ -6,7 +6,7 @@ import { manufacturerLine, productWarnings, type SafetyCompany, type SafetyProdu
  * Beilegzettel fürs Paket (A5): Herstellerangaben, je Produkt die Kennzeichnung (Artikelnummer) und die Warnhinweise.
  * Ergänzt die Angaben auf dem Teil selbst bzw. ersetzt sie bei sehr kleinen Teilen.
  */
-export function renderSafetyInsertPdf(input: { company: SafetyCompany; reference: string; products: SafetyProduct[] }): Promise<Buffer> {
+export function renderSafetyInsertPdf(input: { company: SafetyCompany; reference: string; products: SafetyProduct[]; /** eigener Text aus den Einstellungen, steht auf jedem Zettel */ extraText?: string | null }): Promise<Buffer> {
   const fonts = resolvePdfFonts();
   const doc = new PDFDocument({ size: "A5", margin: 36, font: fonts.regular, info: { Title: `Produktinformationen ${input.reference}`, Author: input.company.name } });
   const chunks: Buffer[] = [];
@@ -52,6 +52,12 @@ export function renderSafetyInsertPdf(input: { company: SafetyCompany; reference
     doc.moveDown(0.6);
   }
 
+  const extra = input.extraText?.trim();
+  if (extra) {
+    if (doc.y + doc.heightOfString(extra, { width }) + 16 > bottom()) doc.addPage();
+    regular().fontSize(9).fillColor("#374151").text(extra, left, doc.y, { width, lineGap: 1 });
+    doc.moveDown(0.8);
+  }
   if (doc.y + 30 > bottom()) doc.addPage();
   regular().fontSize(7.5).fillColor("#94a3b8").text("Bei Fragen zur Produktsicherheit erreichen Sie uns unter der oben genannten Adresse.", left, doc.y, { width });
   doc.end();
